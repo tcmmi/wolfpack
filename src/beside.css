@@ -1,0 +1,112 @@
+/* The chats of an agent's subagents, beside the room's own chat. Panes that share hairlines, on the
+   darker ground the window stands on, so the room's own chat stays the one that leads. */
+
+/* Where they stand: next to the chat, over it in a narrow room, on top of it in one too low for both.
+   --chat is the width of the room's own chat, or its height where they are over it (ui/Beside.tsx). */
+.room[data-talks]{position:relative;grid-template-rows:minmax(0,1fr)}
+.room[data-talks=side]{grid-template-columns:var(--chat) minmax(0,1fr)}
+.room[data-talks=side].withdetails{grid-template-columns:var(--chat) minmax(0,1fr) 320px}
+[data-look=neyra] .room[data-talks=side].withdetails{grid-template-columns:var(--chat) minmax(0,1fr) minmax(320px,38%)}
+.room[data-talks=top]{grid-template-rows:minmax(0,1fr) var(--chat)}
+.room[data-talks=top]>.talks{order:-1}
+.room[data-talks=cover]>.talks{position:absolute;inset:0;z-index:5}
+
+.talks{position:relative;min-width:0;min-height:0;background:var(--ground);box-shadow:-1px 0 var(--line);animation:slidein 640ms cubic-bezier(.65,0,.35,1) both}
+.room[data-talks=top]>.talks{box-shadow:0 1px var(--line);animation-name:slidedown}
+@keyframes slidedown{from{opacity:0;transform:translateY(-8px)}}
+.talks{display:flex}
+.talks.stacked{flex-direction:column;overflow:auto}
+.talks.stacked>.tilepane{flex:none;min-height:min(420px,100%)}
+.tilepane{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.tilepane+.tilepane{box-shadow:-1px 0 var(--line)}
+.talks.stacked>.tilepane+.tilepane{box-shadow:0 -1px var(--line)}
+.tilepane>.talkgrid{flex:1;min-height:0;height:auto}
+/* The line between two tiles, in the one that keeps its width. */
+.tilegrip{position:absolute;z-index:3;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none}
+.tilegrip.left{left:-4px}
+.tilegrip.right{right:-4px}
+.tilegrip::before{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;transition:background-color 140ms var(--out)}
+.tilegrip:focus-visible{outline:2px solid var(--focus);outline-offset:-1px}
+.tilegrip:is(:hover,:active,:focus-visible)::before{background:var(--focus)}
+.talkgrid{height:100%;display:grid;gap:1px;background:var(--line);overflow:auto;overscroll-behavior:contain}
+.talk{container-type:inline-size;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--ground);animation:fadein 320ms var(--out) both}
+.talk:focus-visible{outline-offset:-2px;border-radius:0}
+.talk.flash .talkhead{animation:flash 1.6s var(--out)}
+
+/* Who this is, how far it is, and what it has used. */
+.talkhead{flex:none;display:flex;align-items:center;gap:4px;height:52px;padding:0 8px 0 16px;border-bottom:1px solid var(--line)}
+.talkhead .subicon{width:14px;height:18px;margin-right:8px}
+.talkwhat{flex:1;min-width:0;margin-right:4px;display:flex;flex-direction:column}
+.talkhead :is(b,small){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.talkhead b{font-size:13.5px;line-height:19px;font-weight:600;color:var(--ink)}
+.talkhead small{display:flex;font:11.5px/16px var(--mono);color:var(--faint);font-feature-settings:"tnum"}
+/* What it has used stays readable; which kind it is gives way first. */
+.talkhead small>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.talkhead small>span+i::before{content:"·";margin:0 .6em}
+.talkhead small>i{flex:none;font-style:normal}
+@container (max-width:340px){.talkhead small>span{display:none}.talkhead small>span+i::before{content:none}}
+.talkhead .iconbtn{flex:none}
+.talk.folded .talkhead{height:44px;padding:0 8px 0 0;border-bottom:0}
+.talkopen{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:100%;padding:0 6px 0 16px;transition:background-color 120ms var(--out)}
+.talkopen .subicon{margin-right:0}
+.talkopen b{font-size:13px;font-weight:500}
+.talkopen small{flex:none;margin-left:auto}
+.talkopen .chev{flex:none;color:var(--faint)}
+@media (hover:hover){.talkopen:hover{background:var(--hover)}}
+.talkopen:focus-visible{outline-offset:-2px}
+
+/* The chat: the same words and steps as the room's own, a little smaller. It ends at the foot of its
+   pane, like the room's own does above the message box. */
+.talkwrap{position:relative;flex:1;min-height:0;display:flex}
+.talkflow{flex:1;min-width:0;overflow:auto;scrollbar-gutter:stable both-edges;padding:22px 10px 14px;-webkit-mask:linear-gradient(transparent,#000 16px,#000 calc(100% - 12px),transparent)}
+.talkflow:focus-visible{outline-offset:-2px;border-radius:0}
+.talkcolumn{position:relative;max-width:var(--col);min-height:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:flex-end}
+.talkflow .mine{margin-top:22px}
+.talkcolumn>:first-child{margin-top:0}
+.talkflow .mine .bubble{max-width:88%;font-size:13px}
+.talkflow .ev{display:block;margin-top:14px}
+.talkflow .ev::after{display:none}
+.talkflow .ev p{max-width:none}
+.talkflow :is(.rich p,.rich ul,.rich ol,.mine .bubble .rich p){font-size:13.5px}
+.talkflow .mine .bubble .folded:not(.open){max-height:7.6em}
+.talkflow .did:not(:has(.cmdline)){flex-wrap:nowrap}
+.talkflow .did>:is(code,q){max-width:none}
+.talkgone{margin-top:16px;font-size:12px;text-align:center;color:var(--faint)}
+.talkend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-height:26px;margin-top:4px;font-size:12.5px;line-height:18px;color:var(--dim);overflow-wrap:anywhere;animation:fadein 240ms var(--out) both}
+.talkend svg{flex:none;width:13px;height:13px;color:var(--okay)}
+.talkend.bad,.talkend.bad svg{color:var(--bad)}
+.talkend.off svg{color:var(--faint)}
+.talkwrap .tolatest{bottom:10px}
+
+/* The line between the two sides: moved with the pointer or the arrow keys, reset by a double click. */
+.talkedge{position:absolute;z-index:3;top:0;bottom:0;left:-4px;width:8px;cursor:col-resize;touch-action:none}
+.talkedge::before{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;transition:background-color 140ms var(--out)}
+.room[data-talks=top] .talkedge{top:auto;right:0;bottom:-4px;left:0;width:auto;height:8px;cursor:row-resize}
+.room[data-talks=top] .talkedge::before{top:3px;right:0;bottom:auto;left:0;width:auto;height:2px}
+.talkedge:focus-visible{outline:2px solid var(--focus);outline-offset:-1px}
+.talkedge:is(:hover,:active,:focus-visible)::before{background:var(--focus)}
+
+/* The button in the room's bar, with how many are at work. */
+.workspacebar .roomhead .subsbtn{width:auto;min-width:32px;padding:0 8px;gap:6px}
+@media(max-width:540px){.workspacebar .roomhead .subsbtn{min-width:28px;padding:0 5px}}
+.subsbtn svg{flex:none}
+.subsbtn small{font:500 11.5px/1 var(--mono);color:var(--ink)}
+
+/* Subagents in the room's panel: a row each, newest first, that opens its chat beside the room's.
+   The same type as the crew above them; the open one carries the accent edge. */
+.subside ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.subsrow{display:flex;align-items:flex-start;gap:10px;width:calc(100% + 16px);margin:0 -8px;padding:6px 8px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.subsrow:hover{background:var(--hover)}
+.subsrow:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.subsrow.open{background:var(--sel);box-shadow:inset 2px 0 0 var(--accent)}
+.subsrow .subicon{margin-top:1px}
+.subsrow .grow{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.3}
+.subsline{display:flex;align-items:baseline;gap:8px;min-width:0}
+.substask{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--ink)}
+.subsline time{flex:none;font:11px var(--mono);font-variant-numeric:tabular-nums;color:var(--faint)}
+.subsnow,.subsrow small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subsnow{font-size:11.5px;color:var(--dim)}
+.subsrow small{font-size:11px;color:var(--faint)}
+.subsrow:is(.done,.halted) .subsnow{color:var(--faint)}
+.subsrow.failed .subsnow{color:var(--bad)}
+.subsmore{margin-top:6px;font-size:12px}

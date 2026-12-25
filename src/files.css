@@ -1,0 +1,174 @@
+/* The room's files beside the chat: a thin tree, tabs, and the text of a file. Hairlines between the
+   parts, no boxes; the text is the only thing that is large. */
+
+.filetile{container-type:inline-size;position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--ground)}
+.fhead{flex:none;display:flex;align-items:center;gap:4px;height:44px;padding:0 8px 0 8px;border-bottom:1px solid var(--line)}
+.ftitle{flex:1;padding-left:4px;font-size:13.5px;font-weight:600;color:var(--ink)}
+.fhead .iconbtn{flex:none}
+.fbody{flex:1;min-height:0;display:flex;position:relative}
+.fmain{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+
+/* Tabs scroll sideways; the one that is open is the one with ink. */
+.ftabs{flex:1;min-width:0;display:flex;align-items:stretch;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.ftabs::-webkit-scrollbar{display:none}
+.ftab{position:relative;flex:none;display:flex;align-items:center;max-width:220px;border-radius:0;color:var(--faint)}
+.ftab>.ftabgo{display:flex;align-items:center;gap:6px;min-width:0;height:100%;padding:0 4px 0 12px;font-size:13px;color:inherit;transition:color 120ms var(--out)}
+.ftab>.ftabgo>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ftab.on{color:var(--ink)}
+.ftab.on::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;background:var(--ink)}
+@media (hover:hover){.ftab:hover{color:var(--ink)}}
+.ftab .fx{display:grid;place-items:center;width:24px;height:24px;margin-right:2px;border-radius:4px;color:var(--faint);opacity:0;transition:opacity 120ms var(--out)}
+.ftab .fx svg{width:10px;height:10px}
+.ftab.on .fx,.ftab:hover .fx,.ftab:focus-within .fx{opacity:1}
+.ftab .fx:hover{background:var(--hover);color:var(--ink)}
+.ftab>button:focus-visible,.fx:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:4px}
+/* A mark for a file changed since the last commit, a ring for one with unsaved typing. */
+.tchanged,.edited{flex:none;display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.edited{background:none;box-shadow:inset 0 0 0 1.5px var(--ink)}
+
+/* The tree: names only, folded folders, a mark where something changed. */
+.ftree{flex:none;width:208px;overflow:auto;padding:6px 0;border-right:1px solid var(--line);font-size:13px}
+.trow{display:flex;align-items:center;gap:2px;width:100%;height:26px;padding-right:12px;color:var(--dim);border-radius:0}
+.trow .tname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .tchev{flex:none;display:grid;place-items:center;width:14px;height:14px;color:var(--faint)}
+.trow .tchev svg{width:10px;height:10px;transition:rotate 140ms var(--out)}
+.trow .tchev.open svg{rotate:90deg}
+.trow .tchanged{margin-left:auto}
+@media (hover:hover){.trow:hover{background:var(--hover);color:var(--ink)}}
+.trow.on{background:var(--hover);color:var(--ink)}
+.trow:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.fnote{padding:8px 16px;font-size:12.5px;color:var(--faint)}
+/* Where the tile is narrow the tree lies over the file, and goes when one is chosen. */
+.filetile.narrow .ftree{position:absolute;z-index:4;top:0;bottom:0;left:0;width:min(260px,80%);background:var(--sheet);box-shadow:1px 0 0 var(--line2),12px 0 32px -16px rgba(0,0,0,.4)}
+
+/* The path, how long it is, and what can be done. */
+.fpath{flex:none;display:flex;align-items:center;gap:12px;height:36px;padding:0 8px 0 16px;border-bottom:1px solid var(--line);font-size:12.5px;min-width:0}
+.fp{min-width:0;display:flex;font:12px var(--mono);white-space:pre}
+.fp i{min-width:0;overflow:hidden;text-overflow:ellipsis;font-style:normal;color:var(--faint)}
+.fp b{flex:none;font-weight:500;color:var(--ink)}
+.fn,.fstate{flex:none;font:11.5px var(--mono);color:var(--faint);white-space:nowrap}
+.fstate{color:var(--dim)}
+.fstate.bad{color:var(--bad)}
+.fpath .spacer{flex:1}
+.fbtn{flex:none;height:24px;padding:0 8px;border-radius:6px;font-size:12.5px;color:var(--dim);transition:background-color 120ms var(--out),color 120ms var(--out)}
+@media (hover:hover){.fbtn:hover:not(:disabled){background:var(--hover);color:var(--ink)}}
+.fbtn.on,.fbtn[aria-expanded=true]{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.fbtn:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.fmore{position:relative;flex:none}
+.fmenu{position:absolute;z-index:6;right:0;top:calc(100% + 4px);min-width:220px;padding:4px;border-radius:8px;background:var(--sheet);box-shadow:inset 0 0 0 1px var(--line2),0 12px 32px -12px rgba(0,0,0,.5);animation:fadein 120ms var(--out) both}
+.fmenu button{display:flex;align-items:center;gap:16px;width:100%;height:30px;padding:0 10px;border-radius:5px;font-size:13px;color:var(--dim);white-space:nowrap}
+.fmenu button i{margin-left:auto;font:11.5px var(--mono);font-style:normal;color:var(--faint)}
+.fmenu button:is(:hover,:focus-visible){background:var(--hover);color:var(--ink);outline:0}
+.fsaid{position:absolute;right:0;top:calc(100% + 4px);z-index:5;max-width:260px;padding:6px 10px;border-radius:6px;background:var(--sheet);box-shadow:inset 0 0 0 1px var(--line2);font-size:12.5px;color:var(--dim)}
+.fnone .fsaid{position:static;margin-top:12px;background:none;box-shadow:none;padding:0}
+
+.fbanner{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-height:36px;padding:4px 8px 4px 16px;border-bottom:1px solid var(--line);background:color-mix(in oklab,var(--warn) 9%,transparent);font-size:12.5px;color:var(--ink)}
+.fbanner>span:first-child{flex:1 1 300px}
+.fbanops{display:flex;gap:4px;margin-left:auto}
+.fbanner.bad{background:color-mix(in oklab,var(--bad) 9%,transparent)}
+
+/* Two copies of one file, over the file until one is chosen. */
+.freview{position:absolute;z-index:5;inset:0;display:flex;flex-direction:column;background:var(--sheet);outline:0;animation:fadein 120ms var(--out) both}
+.freviewhead{flex:none;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.freviewhead h3{margin:0;font:500 12px var(--mono);color:var(--ink)}
+.freviewhead p{margin:0;display:flex;flex-wrap:wrap;gap:0 16px;font-size:12.5px;color:var(--dim)}
+.freviewhead b{font:500 12px var(--mono);color:var(--ink)}
+.freviewbody{flex:1;min-height:0;overflow:auto}
+.freviewbody:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.freviewfoot{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;border-top:1px solid var(--line)}
+.freviewfoot .spacer{flex:1}
+
+/* Nothing open: the one next step, then what is new in the folder. */
+.fempty{padding:32px 24px;font-size:13.5px;color:var(--dim);overflow:auto}
+.fempty kbd{margin:0 2px;padding:2px 6px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line2);font:11.5px var(--mono);color:var(--ink)}
+.fempty h3{margin:24px 0 4px;font-size:12px;font-weight:500;color:var(--faint)}
+.fempty ul{list-style:none}
+.fempty li button{display:flex;align-items:baseline;gap:12px;width:100%;height:30px;padding:0 8px;margin:0 -8px;border-radius:6px;min-width:0}
+.fempty li b{flex:none;font-weight:500;color:var(--ink)}
+.fempty li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px var(--mono);color:var(--faint)}
+@media (hover:hover){.fempty li button:hover{background:var(--hover)}}
+.fnone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-size:13.5px;color:var(--dim)}
+.fops{display:flex;gap:8px}
+.fformatted{flex:1;min-height:0;overflow:auto}
+.fdoc{max-width:720px;margin:0 auto;padding:24px 24px 48px}
+
+/* The text. The text area and the coloured layer under it share every measure, so they stay one. */
+.fv{--lh:20px;flex:1;min-height:0;position:relative;display:flex;font:12.5px/20px var(--mono);font-variant-ligatures:none;tab-size:4;background:var(--ground)}
+.fvnums{flex:none;position:relative;overflow:hidden;width:calc(var(--gw) + 8px);padding-right:8px;text-align:right;color:var(--faint);user-select:none;border-right:1px solid var(--line)}
+.fvn{position:absolute;top:0;left:0;right:8px;white-space:pre}
+.fvcode{position:relative;flex:1;min-width:0}
+.fvlayer{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:var(--code)}
+.fvlines{position:absolute;top:0;left:0;width:var(--cw);padding-left:12px;will-change:transform}
+.fv:not(.wrap) .fvlines{white-space:pre}
+.fv.wrap .fvlines{white-space:pre-wrap;overflow-wrap:break-word;padding-left:calc(var(--gw) + 20px)}
+.ln{position:relative;min-height:20px}
+.fv.wrap .ln::before{content:attr(data-n);position:absolute;right:100%;margin-right:12px;width:calc(var(--gw) - 4px);text-align:right;color:var(--faint);white-space:nowrap;user-select:none}
+.fv .k{color:var(--code-key)}
+.fv .s{color:var(--code-str)}
+.fv .n{color:var(--code-num)}
+.fv .c{color:var(--code-com)}
+.fvtext{position:absolute;inset:0;width:100%;height:100%;resize:none;border:0;outline:0;padding:8px 12px 40px;margin:0;font:inherit;font-variant-ligatures:none;letter-spacing:normal;tab-size:inherit;white-space:pre;overflow:auto;color:transparent;caret-color:var(--ink);background:none;-webkit-text-fill-color:transparent}
+.fv.wrap .fvtext{white-space:pre-wrap;overflow-wrap:break-word;overflow-x:hidden;padding-left:calc(var(--gw) + 20px)}
+/* Selected text is drawn by the text area itself, in one ink on a solid ground, over the coloured
+   layer: no token's own colour could be read on every theme's selection. */
+.fvtext::selection{background:color-mix(in oklab,var(--focus) 32%,var(--ground));color:var(--ink);-webkit-text-fill-color:var(--ink)}
+.fv:not(.editing) .fvtext{cursor:text}
+.fv.editing{box-shadow:inset 0 2px 0 -1px var(--line2)}
+.fvtext::-webkit-scrollbar{width:10px;height:10px}
+.fvtext::-webkit-scrollbar-thumb{background:var(--cell);border-radius:5px;border:2px solid transparent;background-clip:content-box}
+/* What an agent has just written, what was asked for, what was found. */
+.ln.lnnew,.ln.target{background:color-mix(in oklab,var(--focus) 16%,transparent);animation:fvfade 2.6s var(--out) both}
+.ln.target{animation-duration:1.8s}
+@keyframes fvfade{0%,70%{opacity:1}to{background-color:transparent}}
+.fv .hit{background:color-mix(in oklab,var(--focus) 26%,transparent);border-radius:2px}
+.fv .now{background:color-mix(in oklab,var(--focus) 60%,transparent);border-radius:2px;box-shadow:0 0 0 1px var(--focus)}
+@media (prefers-reduced-motion:reduce){.ln.lnnew,.ln.target{animation:none}}
+
+.fvfind{position:absolute;z-index:3;top:8px;right:16px;display:flex;align-items:center;gap:4px;height:32px;padding:0 4px 0 12px;border-radius:8px;background:var(--sheet);box-shadow:inset 0 0 0 1px var(--line2),0 8px 24px -12px rgba(0,0,0,.5);font:13px var(--sans)}
+.fvfind input{width:180px;height:100%;color:var(--ink);font:inherit}
+.fvfind input::placeholder{color:var(--faint)}
+.fvcount{flex:none;min-width:48px;font:11.5px var(--mono);color:var(--faint);text-align:right}
+.fvstep{display:grid;place-items:center;width:24px;height:24px;border-radius:5px;color:var(--dim)}
+.fvstep:disabled{opacity:.35}
+@media (hover:hover){.fvstep:hover:not(:disabled){background:var(--hover);color:var(--ink)}}
+
+/* Ctrl+P. */
+.scrim.top{align-items:flex-start;padding-top:14vh}
+.finder{width:min(560px,calc(100vw - 32px));max-height:min(420px,70vh);display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:var(--sheet);box-shadow:inset 0 0 0 1px var(--line2),0 32px 80px -16px rgba(0,0,0,.6)}
+.finder input{flex:none;height:48px;padding:0 16px;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--ink)}
+.finder input::placeholder{color:var(--faint)}
+.finder ul{list-style:none;overflow:auto;padding:6px}
+.finder li{display:flex;align-items:baseline;gap:12px;height:32px;padding:0 10px;border-radius:6px;color:var(--dim);cursor:pointer;min-width:0}
+.finder li.on{background:var(--hover);color:var(--ink)}
+.finder li b{flex:none;font-size:13.5px;font-weight:500;color:var(--ink)}
+.finder li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px var(--mono);color:var(--faint)}
+.finder li em{flex:none;font-style:normal;font-size:11.5px;color:var(--faint)}
+.finderno{padding:16px;font-size:13px;color:var(--faint);text-align:center}
+
+/* Notes on lines: the field the head's Comment opens, the lines that have one, and the chips
+   that wait above the message box. */
+.fvanchor{position:absolute;z-index:4;top:0;right:20px;display:flex;justify-content:flex-end}
+.fvcomment{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.noteform{width:min(340px,calc(100cqw - 48px));padding:12px;border-radius:10px;background:var(--sheet);box-shadow:inset 0 0 0 1px var(--line2),0 16px 40px -12px rgba(0,0,0,.6);font:13px/1.45 var(--sans);animation:fadein 120ms var(--out) both}
+.notewhere{font:11.5px var(--mono);color:var(--faint);margin-bottom:6px}
+.notequote{max-height:4.5em;overflow:hidden;margin-bottom:8px;padding:6px 8px;border-radius:6px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);font:11.5px/1.4 var(--mono);color:var(--dim);white-space:pre;text-overflow:ellipsis}
+.noteform textarea{display:block;width:100%;min-height:52px;resize:vertical;padding:8px 10px;border-radius:6px;background:var(--well);box-shadow:inset 0 0 0 1px var(--control);font:inherit;color:var(--ink)}
+.noteform textarea:focus-visible{outline:2px solid var(--focus);outline-offset:0}
+.noteform textarea::placeholder{color:var(--faint)}
+.noteops{display:flex;align-items:center;gap:8px;margin-top:8px}
+.noteops span{flex:1;font-size:12px;color:var(--faint)}
+.ln.noting{background:color-mix(in oklab,var(--focus) 14%,transparent)}
+.ln.noted{box-shadow:inset 2px 0 var(--faint)}
+.notechips{list-style:none;display:flex;flex-wrap:wrap;gap:6px;max-width:var(--col);margin:0 auto 8px}
+.notechip{display:flex;align-items:center;min-width:0;max-width:100%;height:28px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line2);background:var(--sheet)}
+.notego{display:flex;align-items:baseline;gap:8px;min-width:0;height:100%;padding:0 4px 0 10px;border-radius:6px 0 0 6px;font-size:12.5px;color:var(--dim)}
+.notego b{flex:none;font:500 12px var(--mono);color:var(--ink)}
+.notego span{min-width:0;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notex{display:grid;place-items:center;flex:none;width:24px;height:24px;margin-right:2px;border-radius:4px;color:var(--faint)}
+.notex svg{width:10px;height:10px}
+@media (hover:hover){.notego:hover{color:var(--ink)}.notex:hover{background:var(--hover);color:var(--ink)}}
+.notego:focus-visible,.notex:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+
+/* The same note field under the head of a file in the diff. */
+.patchhead .diffnote{position:absolute;z-index:3;top:calc(100% + 4px);right:8px;font-family:var(--sans)}
+.patchhead .noteform{width:340px}

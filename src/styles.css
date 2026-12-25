@@ -1,0 +1,1237 @@
+@import './styles/base.css';
+
+:is(.newbody,.obpage,.pagehead) h1,.titleinput{font-family:var(--title,var(--sans))}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body,#root{height:100%}
+body{background:var(--ground);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum";overflow:hidden;user-select:none;transition:background-color 240ms var(--out)}
+p,code,pre,dd,textarea,input{user-select:text}
+/* Linux and Windows draw a select's list from these colours, and without them it came out white
+   with the app's light text on it, so the options could not be read. macOS keeps its own menu. */
+select option{background:var(--sheet);color:var(--ink)}
+select option:checked{background:var(--well);color:var(--ink)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+button:disabled{cursor:default}
+code,kbd,pre{font-family:var(--mono);font-size:11px}
+kbd{opacity:1;margin-left:auto}
+textarea,input{font:inherit;color:inherit;background:none;border:0;outline:0;resize:none}
+::selection{background:var(--ink);color:var(--ground)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+textarea:focus-visible,input:focus-visible,[role=dialog]:focus{outline:0}
+/* Fields drawn as a quiet box show focus on the box, since the outline is off for inputs. */
+:is(.titleedit,.titleinput,.modelfind,.freekey input,.memtext textarea,.tfield input:not([type])):focus-visible{box-shadow:inset 0 0 0 1px var(--focus)}
+:is(.swatch,.tunepick):has(input:focus-visible){box-shadow:inset 0 0 0 1px var(--focus)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:4px;border:2px solid transparent;background-clip:padding-box}
+:hover::-webkit-scrollbar-thumb{background-color:var(--thumb)}
+.grow{flex:1;min-width:0}
+.spacer{flex:1}
+.row{display:flex;align-items:center;gap:8px}
+.quiet{color:var(--faint)}
+
+/* Controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;white-space:nowrap;height:28px;padding:0 12px;border-radius:6px;background:var(--btn);color:var(--on-btn);font-weight:500;transition:transform 120ms var(--out),opacity 160ms var(--out),background-color 160ms var(--out)}
+.btn kbd{margin-left:4px}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.3}
+.btn.big{height:36px;padding:0 16px;font-size:13.5px;border-radius:8px}
+.btn.small{height:24px;padding:0 10px;font-size:12px}
+.btn.quiet{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+@media (hover:hover){.btn.quiet:hover:not(:disabled){background:var(--hover)}}
+.btn.chosen{background:var(--ink);color:var(--ground);opacity:1}
+.btn.quiet.chosen{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.iconbtn,.ghostbtn{display:inline-flex;align-items:center;gap:6px;height:28px;border-radius:6px;color:var(--dim);transition:color 140ms var(--out),background-color 140ms var(--out)}
+.iconbtn{width:28px;justify-content:center}
+.ghostbtn{padding:0 8px;max-width:280px;white-space:nowrap}
+.ghostbtn>svg{flex:none}
+.ghostbtn>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ghostbtn.mono{font:11px var(--mono)}
+.iconbtn.on{color:var(--ink);background:var(--hover)}
+@media (hover:hover){.iconbtn:hover,.ghostbtn:hover{color:var(--ink);background:var(--hover)}}
+.seg{display:inline-flex;padding:2px;border-radius:7px;box-shadow:inset 0 0 0 1px var(--line2);gap:2px}
+.seg button{white-space:nowrap;height:24px;padding:0 12px;border-radius:5px;font-size:12px;color:var(--dim);transition:color 140ms var(--out),background-color 140ms var(--out),transform 120ms var(--out)}
+.seg button.on{background:var(--ink);color:var(--ground)}
+.seg button:active,.tabs button:active{transform:scale(.97)}
+
+/* Pixel parts */
+/* Marks are lit dots on a 7 by 7 grid. Working: the light travels outward from the centre. */
+.mark{flex:none;display:block}
+.mark .off{fill:var(--cell)}
+.mark .on{fill:var(--ink)}
+.mark circle{transform-box:fill-box;transform-origin:center}
+.mark.blink .on{animation:pop 420ms var(--out) both;animation-delay:var(--d)}
+.mark.active .on{animation:glow 1.4s ease-in-out infinite;animation-delay:var(--d)}
+.mark.brand{fill:var(--ink);transform-origin:center}
+.mark.brand.blink{animation:markin 420ms var(--out) both}
+.mark.brand.active{animation:markbreathe 1.6s ease-in-out infinite}
+@keyframes markin{from{opacity:0;transform:scale(.8)}}
+@keyframes markbreathe{50%{opacity:.45}}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+@keyframes glow{0%,100%{opacity:1}50%{opacity:.25}}
+.loader{flex:none}
+.loader rect{fill:currentColor;animation:breathe 1.1s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.15}50%{opacity:1}}
+.meter{display:inline-flex;gap:2px;flex:none}
+.meter i{width:3px;height:10px;border-radius:1px;background:var(--cell)}
+.meter i.on{background:var(--lit)}
+.meter.warn i.on{background:var(--warn)}
+.field{display:block;width:100%}
+.modeicon{flex:none;color:var(--ink)}
+.modeicon[data-mode=plan]{color:var(--mode-plan)}
+.modeicon[data-mode=ask]{color:var(--mode-ask)}
+.modeicon[data-mode=auto]{color:var(--mode-auto)}
+.modeicon.full{color:var(--full)}
+.stack{display:inline-flex}
+.stack>span{display:flex;padding:2px;border-radius:4px;background:var(--sheet);margin-left:-4px;transition:transform 200ms var(--out)}
+.stack>span:first-child{margin-left:0}
+
+.oblogo{display:block;margin-bottom:22px;color:var(--ink)}
+.about{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12.5px;color:var(--faint)}
+.about b{font-weight:500;color:var(--dim)}
+.about .logo{color:var(--dim)}
+.waitdot{width:6px;height:6px;border-radius:1.5px;background:var(--warn);flex:none;animation:markbreathe 1.6s ease-in-out infinite}
+/* backwards, not both: a transform left on the page after it lands would trap every dialog's
+   fixed backdrop inside the page instead of the window. */
+.sheet>*{animation:pagein 175ms var(--out) backwards}
+@keyframes pagein{from{opacity:.4}}
+.app.arriving .sidebar{animation:rise 700ms var(--out) both}
+.app.arriving .sheet{animation:rise 700ms var(--out) 80ms both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+::view-transition-old(sheet){animation:90ms var(--out) both fadeout}
+::view-transition-new(sheet){animation:240ms var(--out) both fadein}
+::view-transition-old(root),::view-transition-new(root){animation-duration:200ms}
+.revealing *{view-transition-name:none!important}
+.revealing::view-transition-old(root),.revealing::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.revealing::view-transition-new(root){z-index:2}
+@keyframes fadeout{to{opacity:0}}
+@keyframes fadein{from{opacity:0}}
+
+/* Room */
+.room{height:100%;display:grid;grid-template-columns:1fr}
+.convo{display:flex;flex-direction:column;min-width:0;min-height:0}
+.roomhead{display:flex;align-items:center;gap:8px;height:52px;padding:0 12px 0 24px;border-bottom:1px solid var(--line);-webkit-app-region:drag;flex:none}
+.roomhead button,.roomhead .stack{-webkit-app-region:no-drag}
+.roomhead h1{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:min(144px,30%)}
+/* In a narrow window the folder gives way before the room's name does. */
+.roomhead .ghostbtn{flex:0 100 auto;min-width:44px}
+.roomhead .stack{margin:0 8px}
+/* The scrollbar's room is kept on both sides from the start, so the column does not step sideways
+   when a room first grows past the window, and stays in line with the message box. */
+.transcript{flex:1;overflow:auto;scrollbar-gutter:stable both-edges;padding:36px 16px 38px;-webkit-mask:linear-gradient(transparent,#000 24px,#000 calc(100% - 32px),transparent)}
+/* A chat ends right above the message box, also one that does not fill the view yet. */
+.column{position:relative;max-width:var(--col);min-height:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:flex-end}
+.tail{scroll-margin-bottom:44px}
+.transwrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.tolatest{position:absolute;left:50%;bottom:14px;z-index:2;display:inline-flex;align-items:center;gap:7px;max-width:min(420px,calc(100% - 48px));height:28px;padding:0 9px 0 11px;border-radius:14px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 8px 24px -8px rgb(0 0 0/calc(.5*var(--shade)));font-size:12px;color:var(--dim);translate:-50% 0;animation:land 320ms var(--out) both;transition:color 140ms var(--out),opacity 180ms var(--out),transform 180ms var(--out)}
+.tolatest span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tolatest svg{flex:none}
+.tolatest.leaving{opacity:0;transform:translateY(4px);pointer-events:none}
+@media (hover:hover){.tolatest:hover{color:var(--ink)}}
+.tolatest:active{scale:.97}
+/* Find in the room: a small bar over the top right of the transcript, on the sheet like the
+   way back to the latest message. Matches are marked by the browser, so the text is never redrawn. */
+.find{position:absolute;top:8px;right:20px;z-index:3;display:flex;align-items:center;gap:2px;height:36px;padding:0 4px 0 12px;border-radius:10px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 8px 24px -8px rgb(0 0 0/calc(.5*var(--shade)));animation:fadein 160ms var(--out) both}
+.find input{width:176px;height:28px;font-size:13px;background:none;color:var(--ink)}
+.find input::placeholder{color:var(--faint)}
+.find .count{min-width:64px;padding:0 6px;font:11px var(--mono);color:var(--faint);text-align:right;white-space:nowrap}
+.find .iconbtn:disabled{opacity:.35}
+.find .iconbtn.up svg{rotate:180deg}
+.find .iconbtn svg{width:12px;height:12px}
+::highlight(lb-find){background-color:color-mix(in oklab,var(--accent) 26%,transparent)}
+::highlight(lb-find-at){background-color:var(--accent);color:var(--on-accent)}
+/* Quote the words selected in a message. */
+.quotebtn{position:absolute;z-index:3;display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 9px;border-radius:8px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 3px 10px -6px rgb(0 0 0/calc(.5*var(--shade)));font-size:12px;color:var(--ink);translate:-50% calc(-100% - 6px);animation:fadein 140ms var(--out) both}
+.quotebtn.below{translate:-50% 6px}
+.quotebtn kbd{margin:0;font:11px var(--mono);opacity:.45}
+@media (hover:hover){.quotebtn:hover{background:var(--well)}}
+.quotebtn:active{scale:.97}
+.dock{padding:0 24px 20px;flex:none}
+.dock .composer{max-width:var(--col);margin:0 auto}
+
+@keyframes land{from{opacity:0;transform:translateY(6px)}}
+/* Rows fill only backwards: a landing that had ended but still filled kept every row a layer of its own, and a long room paid for all of them in every frame. */
+
+/* Timeline. Gutter 16 px for the mark, 14 px gap, then the turn. A 1 px thread joins consecutive turns. */
+.ev{position:relative;display:grid;grid-template-columns:16px 1fr;column-gap:14px;margin-top:22px;animation:land 380ms var(--out) backwards}
+.ev.grouped{margin-top:10px}
+/* The rest of a turn after help it called for: whose words these are shows at their side again. */
+.ev.turn.on{margin-top:16px}
+.ev.turn.on>.gut{padding-top:3px}
+.column>.ev:first-child{margin-top:0}
+.gut{display:flex;justify-content:center;padding-top:2px}
+.ev:has(+ .ev)::after{content:"";position:absolute;left:7.5px;top:24px;bottom:-18px;width:1px;background:var(--line)}
+.ev:has(+ .ev.grouped)::after{bottom:-8px}
+.ev.grouped::after{top:4px}
+.evbody{min-width:0;display:flex;flex-direction:column;gap:6px}
+.name{font-size:12.5px;font-weight:500;line-height:20px}
+.ev p{font-size:14px;line-height:1.6;max-width:620px}
+.word{animation:word 260ms var(--out) both;animation-delay:calc(var(--w) * 22ms)}
+@keyframes word{from{opacity:0}}
+.mine{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:32px 0 0;animation:land 380ms var(--out) backwards}
+.column>.mine:first-child{margin-top:0}
+/* The row under a message holds its rewind, so the answer starts closer than another turn would. */
+.mine+.ev{margin-top:10px}
+.mine .bubble{max-width:78%;padding:9px 14px;border-radius:14px 14px 4px 14px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;line-height:1.55}
+.mine .bubble .rich p{font-size:14px}
+.folded:not(.open){max-height:9.5em;overflow:hidden;-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
+.unfoldbtn{margin-top:4px;font-size:12px;color:var(--dim);transition:color 140ms var(--out)}
+@media (hover:hover){.unfoldbtn:hover{color:var(--ink)}}
+.mine .to{display:inline-flex;align-items:center;gap:6px;font:11px var(--mono);color:var(--faint)}
+.mine .to svg{width:12px;height:12px}
+.mine.queued .bubble{opacity:.55}
+.mine .qback{font:11px var(--mono);color:var(--faint);transition:color .15s}
+.mine .qback:hover{color:var(--ink)}
+.files{display:flex;gap:6px;flex-wrap:wrap}
+.files code{padding:2px 8px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line2);color:var(--dim)}
+
+/* A handoff: who answered whom, the question as it was asked, and what came back. */
+.handhead{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim);line-height:20px}
+.handhead .name{color:var(--ink)}
+.handhead code{margin-left:4px;padding:0 6px;border-radius:4px;background:var(--hover);color:var(--faint);line-height:18px}
+.exchange{position:relative;display:flex;flex-direction:column;gap:6px;padding-left:14px;border-left:1px solid var(--line2)}
+/* A handoff arriving: the header first, then the thread draws down, then the ask and the work.
+   While the crewmate works, light runs down the thread, the same light as the search card. */
+.ev.settled,.ev.settled :is(.xsearch,.post,.exchange,.exchange>*,.workline code,.did,.proof){animation:none}
+.hands.live{animation:land 320ms var(--out) both}
+.hands.live .exchange{animation:handrule 520ms 90ms cubic-bezier(.65,0,.35,1) both}
+@keyframes handrule{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.hands.live .exchange>*{animation:land 420ms var(--out) both;animation-delay:200ms}
+.hands.live .exchange>*+*{animation-delay:320ms}
+.hands.live .exchange::before{content:"";position:absolute;left:-1px;top:0;bottom:0;width:1px;background:linear-gradient(transparent,var(--live),transparent) no-repeat;background-size:1px 56px;background-position:0 -56px;animation:handlight 1.8s 600ms cubic-bezier(.45,0,.55,1) infinite}
+@keyframes handlight{from{background-position:0 -56px}to{background-position:0 calc(100% + 56px)}}
+.exchange .asked{font-size:13px;color:var(--dim);line-height:1.5}
+.exchange .got{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13.5px;line-height:1.55}
+.handhead .tag{margin-left:4px;line-height:20px}
+
+/* A limit switch, the quiet kind of event */
+.gutdot{width:6px;height:6px;margin-top:7px;border-radius:1.5px;background:var(--faint)}
+.gutdot.warn{background:var(--warn)}
+.note .evbody{flex-direction:row;align-items:center;gap:10px;font-size:12.5px;color:var(--dim);line-height:20px}
+.switch{display:inline-flex;align-items:center;gap:4px;flex:none}
+.switch .mark:first-child{opacity:.35}
+.switch .wire{width:14px;height:1px;background:var(--faint)}
+/* The brief the prompt researcher left: headed like a handoff, folded like a person's long message. */
+.optbrief .evbody{flex-direction:column;align-items:stretch;gap:6px}
+.opthead{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;line-height:20px}
+.opthead b{color:var(--ink);font-weight:600}
+
+.decide{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}
+.decide p{font-size:14px}
+.decide .row{margin-top:6px}
+
+/* Thinking: the mark pulses, a light passes over the words, the agent's alphabet drifts after them. */
+.shimmer{font-size:13px;color:transparent;background:linear-gradient(90deg,var(--faint) 0%,var(--faint) 40%,var(--ink) 50%,var(--faint) 60%,var(--faint) 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;animation:shimmer 1.8s linear infinite}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-150% 0}}
+
+/* A command: one bordered block, its verdict in the header, the question inside. */
+.term{margin-top:16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;animation:land 360ms var(--out) both}
+.termhead{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding:6px 12px}
+.termhead>.cmdline{flex:1 1 0;font-size:12px;color:var(--ink)}
+.termhead>.cmdfull{margin:4px 0 6px}
+.termhead .sh{font:12px/24px var(--mono);color:var(--faint)}
+.term.asking .termhead{align-items:flex-start}
+.termhead>.cmdask{flex:1 1 220px}
+.termhead>.cmdsize{flex:1 1 0}
+.termhead>.cmdask.long{order:1;flex:1 0 100%;margin:4px 0 6px}
+.term.asking .status{min-height:24px}
+.cmd{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Every command takes one line, wherever it shows. The whole script is a click away, in a box that scrolls. */
+.cmdline{min-width:0;max-width:100%;font:11.5px/24px var(--mono);color:var(--faint);text-align:left;transition:color 140ms var(--out)}
+button.cmdline{display:inline-flex;align-items:center;gap:6px;min-height:24px}
+code.cmdline,.cmdline>code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmdline>code{font:inherit}
+.cmdline .chev{flex:none;transition:transform 200ms var(--out)}
+.cmdline[aria-expanded=true]{color:var(--ink)}
+.cmdline[aria-expanded=true] .chev{transform:rotate(90deg)}
+@media (hover:hover){button.cmdline:hover{color:var(--ink)}}
+.cmdfull{order:1;flex:1 0 100%;min-width:0;max-height:240px;margin:4px 0 8px;padding:8px 12px;overflow:auto;border-radius:8px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);font:11.5px/1.6 var(--mono);color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere;animation:fadein 200ms var(--out) both}
+/* What waits for an answer is never cut. */
+.cmdask{display:block;min-width:0;font:12px/24px var(--mono);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.cmdask.long{box-sizing:border-box;max-height:240px;overflow:auto;padding:8px 12px;border-radius:8px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);line-height:1.6}
+.cmdsize{font-size:12.5px;line-height:24px;color:var(--dim)}
+.kind{color:var(--faint)}
+.status{display:flex;align-items:center;gap:6px;font:11px var(--mono);color:var(--dim);flex:none}
+.status.bad{color:var(--bad)}
+.term.asking .status{color:var(--warn)}
+.ask{display:flex;flex-direction:column;gap:12px;padding:12px;border-top:1px solid var(--line);font-size:13px}
+.ask code{font-size:11.5px}
+.ask.note{color:var(--dim);font-size:12px}
+.out{margin:0;padding:12px;border-top:1px solid var(--line);max-height:240px;overflow:auto;line-height:1.6;color:var(--dim);white-space:pre-wrap;word-break:break-word;background:var(--well)}
+.caret{display:inline-block;width:6px;height:11px;background:var(--live);vertical-align:-1px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+
+/* Composer */
+.composer{display:flex;flex-direction:column;border-radius:14px;background:var(--well);box-shadow:inset 0 0 0 1px var(--control),0 8px 24px -12px rgba(0,0,0,.5);transition:box-shadow 200ms var(--out)}
+.composer:focus-within{box-shadow:inset 0 0 0 1px var(--focus),0 8px 24px -12px rgba(0,0,0,.5)}
+[data-theme=light] .composer{box-shadow:inset 0 0 0 1px var(--control),0 8px 24px -16px rgba(0,0,0,.18)}
+.composer textarea{padding:14px 16px 4px;font-size:14px;line-height:1.5;min-height:48px}
+.composer textarea::placeholder{color:var(--faint)}
+.composer.shell textarea{font:13px/1.55 var(--mono)}
+/* In a narrow column the bar keeps its icons and drops the words beside them. */
+/* The container query, and the rise animation around it, make the composer and its wrapper layers
+   of their own, so a menu inside can only stack within them. The wrapper sits one above the chip row
+   (lifted to 3 for the folder menu), so a menu that opens downward covers the chips and lists. */
+.composer{container-type:inline-size;position:relative;z-index:3}
+.rise:has(>.composer){position:relative;z-index:4}
+/* Labels give way to icons only where the row would run out of room (Composer measures it); pills never wrap or shrink. */
+.cbar .pill{white-space:nowrap;flex:none}
+/* A custom agent's long name gives way before the Send button does. */
+.cbar .crewpill{max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.cbar .pill.split.open svg,.cbar .pill.expert.open svg,.cbar .pill.optimize.open svg{opacity:1}
+.cbar .shellnote{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbar{display:flex;align-items:center;gap:4px;padding:8px}
+/* Where the row would run past the box (Composer measures it): first the side pills become their
+   signs and the note of who is unavailable goes (the crew menu lists them), then Send now, then the
+   mode and thinking words and Queue, last the crew's count. */
+.cbar:not([data-tight="0"]) :is(.pill.split,.pill.expert,.pill.optimize){font-size:0;gap:0}
+.cbar:not([data-tight="0"]) .shellnote:not(.lowplan){display:none}
+.cbar:is([data-tight="2"],[data-tight="3"],[data-tight="4"]) .sendnow span{display:none}
+.cbar:is([data-tight="3"],[data-tight="4"]) .pilltext,.cbar:is([data-tight="3"],[data-tight="4"]) .send.queue span{display:none}
+.cbar:is([data-tight="3"],[data-tight="4"]) .send.queue{width:28px;padding:0}
+.cbar[data-tight="4"] .crewpill{display:none}
+.shellnote{font:11px var(--mono);color:var(--faint);margin-left:8px}
+/* Send keeps its shape in a narrow room; the note beside the pills gives way instead. */
+.send{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--ink);color:var(--ground);transition:opacity 160ms var(--out),transform 120ms var(--out)}
+.send:disabled{opacity:.2}
+.send span{display:none}
+.send:active:not(:disabled){transform:scale(.94)}
+.menuwrap{position:relative}
+.pill{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:7px;font-size:12px;color:var(--dim);transition:color 140ms var(--out),background-color 140ms var(--out)}
+.pill svg:last-child{opacity:.6}
+.pill .stack>span{background:var(--well)}
+.pill.open{color:var(--ink);background:var(--hover)}
+@media (hover:hover){.pill:hover{color:var(--ink);background:var(--hover)}}
+.menuwrap.full .pill{color:var(--ink)}
+.menu{position:absolute;left:0;bottom:calc(100% + 6px);z-index:20;width:300px;padding:4px;border-radius:12px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 16px 40px rgb(0 0 0/calc(.4*var(--shade)));transform-origin:bottom left;animation:menu 140ms var(--out) both}
+.cbar .menuwrap:not(:first-child) .menu{left:auto;right:0;transform-origin:bottom right}
+.menuwrap.right .menu{left:auto;right:0;top:calc(100% + 6px);bottom:auto;width:280px;transform-origin:top right}
+.menu .sep{height:1px;margin:4px 8px;background:var(--line)}
+.item:disabled{opacity:.4}
+.item.off .grow span{color:var(--faint)}
+.item.off>.mark{opacity:.45}
+.item.danger b{color:var(--bad)}
+.item.danger.sure{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.btn.danger.sure{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.iconbtn.sure{width:auto;padding:0 8px;font-size:12px;white-space:nowrap;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+/* The sidebar's right click menu, placed at the pointer. */
+.menu.ctx{position:fixed;bottom:auto;width:240px;max-height:calc(100vh - 16px);overflow-y:auto;transform-origin:top left;-webkit-app-region:no-drag}
+.menunote{padding:10px;font-size:12px;color:var(--faint)}
+/* Models live in the crew menu: a quiet label beside each agent in the room. It opens that
+   agent's list in place; the menu eases to its new height and the views slide, never jump. */
+.fit{overflow:hidden;transition:height 280ms cubic-bezier(.32,.72,0,1)}
+.slide{animation:pushin 280ms cubic-bezier(.32,.72,0,1) both}
+.slide.returning{animation-name:pushback}
+@keyframes pushin{from{opacity:0;transform:translateX(18px)}}
+@keyframes pushback{from{opacity:0;transform:translateX(-18px)}}
+.crewrow{position:relative}
+.crewrow .modelchip{position:absolute;right:30px;top:6px;display:inline-flex;align-items:center;gap:4px;max-width:150px;height:24px;padding:0 6px 0 8px;border-radius:6px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color 140ms var(--out),background-color 140ms var(--out)}
+@media (hover:hover){.crewrow .modelchip:hover{color:var(--ink);background:var(--hover)}}
+.crewrow .modelchip .chev{flex:none;opacity:.7}
+.crewrow.checked .item .grow b{padding-right:150px}
+.crewname{display:flex;align-items:center;gap:8px;min-width:0}
+.crewname>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crewrow.off .item .grow span{color:var(--faint)}
+.liveback{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.maintag{flex:none;padding:1px 6px;border-radius:5px;font:500 11px var(--sans);font-style:normal;color:var(--dim);box-shadow:inset 0 0 0 1px var(--line2);vertical-align:1px}
+.maintag.make{display:none;color:var(--faint);box-shadow:none;background:var(--hover);animation:fadein 160ms var(--out) both;transition:color 140ms var(--out)}
+@media (hover:hover){.crewrow:hover .maintag.make{display:inline-block}.maintag.make:hover{color:var(--ink)}}
+.crewrow:focus-within .maintag.make{display:inline-block}
+.menu:has(>.fit){width:356px}
+/* The crew list scrolls inside the menu so it fits a short window. */
+.menu:has(>.fit){max-height:min(560px,calc(100vh - 140px));overflow-y:auto;overscroll-behavior:contain}
+.crewrow.off .item>.mark{opacity:.45}
+/* Lists in a menu fade at an edge where there is more, beside the thin bar every list has. */
+@property --fade-top{syntax:'<length>';inherits:false;initial-value:0px}
+@property --fade-bottom{syntax:'<length>';inherits:false;initial-value:0px}
+.modellist{max-height:280px;overflow-y:auto;overscroll-behavior:contain;mask-image:linear-gradient(to bottom,transparent,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),transparent);animation:edges linear both;animation-timeline:scroll(self)}
+@keyframes edges{0%{--fade-top:0px;--fade-bottom:22px}8%,92%{--fade-top:22px;--fade-bottom:22px}100%{--fade-top:22px;--fade-bottom:0px}}
+.item.modelrow{align-items:center;gap:10px;padding:7px 8px}
+.item.modelrow .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.item.modelrow code,.item.modelrow .modelnow{flex:none;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--faint)}
+.item.modelrow code{font:11px var(--mono)}
+.item.modelrow.quiet .grow{color:var(--faint);font-size:12.5px}
+.modelhead{display:flex;align-items:center;gap:8px;width:100%;padding:8px 8px 6px;font-size:12px;color:var(--dim);border-radius:8px}
+.modelhead b{font-weight:500;color:var(--ink)}
+.modelhead svg:first-child{color:var(--faint)}
+.modelhead.alone{justify-content:space-between;padding:6px 4px 6px 8px}
+.soleagent{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px;font-size:11.5px;color:var(--faint);background:var(--well);opacity:.8;transition:color 140ms var(--out),opacity 140ms var(--out)}
+.soleagent .mark{filter:grayscale(1);opacity:.7}
+@media (hover:hover){.soleagent:hover{color:var(--dim);opacity:1}}
+@media (hover:hover){.modelhead:hover svg:first-child{color:var(--ink)}}
+/* The thinking level is a plain list, a line a level: its name, what it means, a check on the one in
+   use. The same under an agent's models and in its own menu beside the crew. */
+.item:is(.level,.modelrow){position:relative;padding-right:32px}
+.item:is(.level,.modelrow)>svg{position:absolute;right:9px;top:calc(50% - 8px)}
+.item.level{padding-block:6px;line-height:20px}
+.item.level .grow{flex:1;display:grid;grid-template-columns:74px minmax(0,1fr);align-items:baseline;gap:10px}
+.item.level .grow :is(b,span){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.levelhead{padding:8px 8px 4px;font-size:12px;line-height:18px;color:var(--faint)}
+.modelset .item.level b{font-weight:400}
+.modelset .levelhead{margin-top:4px;padding-top:10px;border-top:1px solid var(--line)}
+/* The models give way to the levels, so both fit in the menu without scrolling it. */
+.modelset .modellist{max-height:clamp(128px,calc(min(560px,100vh - 140px) - var(--rest,128px) - var(--levels,0)*32px),280px)}
+.modelset:has(>button+.modelfind,>.alone+.modelfind){--rest:164px}
+.cbar .menuwrap.thinkmenu:not(:first-child) .menu{left:0;right:auto;width:312px;transform-origin:bottom left}
+.levelicon{flex:none;fill:currentColor}
+.levelicon rect{opacity:.3;transition:opacity 200ms var(--out)}
+.levelicon rect[data-lit]{opacity:1}
+/* Only the two deepest levels move. Their names catch the light when pointed at or just picked, and
+   picking one sends a light once round the message box. */
+.deep:is(.just,.item.level:is(:hover,:focus-visible) *,.thinkmenu .pill:hover *){color:transparent;background:linear-gradient(100deg,var(--ink) 0 40%,var(--accent) 47%,color-mix(in oklab,var(--accent) 55%,var(--ink)) 53%,var(--ink) 60% 100%) 100% 0/280% 100%;-webkit-background-clip:text;background-clip:text;animation:deep 1.6s ease-in-out infinite}
+.deep.just{animation-iteration-count:2}
+@keyframes deep{from{background-position:100% 0}to{background-position:0 0}}
+@media (forced-colors:active){.deep{color:CanvasText!important;background:none!important}}
+.beam{position:absolute;inset:0;border-radius:inherit;pointer-events:none;--time:1.35s;--round:14px}
+.beam[data-level=ultra]{--time:1.7s}
+.beam i{position:absolute;inset:0;border-radius:inherit}
+.beam i:first-child{filter:blur(14px);opacity:.55}
+.beam i:last-child{border:1.5px solid transparent;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0) border-box;mask-composite:exclude}
+.beam i::before,.beam[data-level=ultra] i::after{content:'';position:absolute;width:190px;height:28px;offset-path:rect(0 auto auto 0 round var(--round));background:linear-gradient(to right,transparent,var(--accent) 72%,color-mix(in oklab,var(--accent) 35%,#fff));animation:beam var(--time) cubic-bezier(.4,.1,.4,1) both}
+.beam i:first-child::before,.beam i:first-child::after{height:10px}
+.beam[data-level=ultra] i::after{--from-here:50%}
+@keyframes beam{0%{offset-distance:calc(var(--from) + var(--from-here,0%));opacity:0}10%,78%{opacity:1}100%{offset-distance:calc(var(--from) + var(--from-here,0%) + 100%);opacity:0}}
+/* The crew row names the model and, when one is picked, the thinking level after a hairline. */
+.crewrow .modelchip .chipmodel{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.crewrow .modelchip .chiplevel{flex:none;padding-left:5px;margin-left:1px;border-left:1px solid var(--line2);color:var(--dim)}
+.modelfind{display:block;width:calc(100% - 8px);height:30px;margin:2px 4px 4px;padding:0 10px;border-radius:7px;font-size:12.5px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}
+@media (prefers-reduced-motion:reduce){.fit{transition:none}.slide,.unfold,.unfold>div>*,.deep{animation:none!important}.levelicon rect{transition:none}}
+@keyframes menu{from{opacity:0;transform:scale(.97) translateY(4px)}}
+/* lib/fit.ts drops a menu below its button when there is no room above, and caps its height. */
+.menu,.suggest{overscroll-behavior:contain}
+@keyframes menudown{from{opacity:0;transform:scale(.97) translateY(-4px)}}
+.item{display:flex;align-items:flex-start;gap:12px;width:100%;padding:8px;border-radius:8px;transition:background-color 120ms var(--out)}
+.item>.modeicon,.item>.mark{margin-top:2px}
+.item>.itemslot{flex:none;width:14px}
+.item .grow{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.item b{font-weight:500}
+.item .grow>span{font-size:12px;color:var(--dim)}
+.item.on{background:var(--hover)}
+@media (hover:hover){.item:hover{background:var(--hover)}}
+.check{width:12px;height:12px;margin-top:3px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--control);flex:none}
+.item.checked .check{background:var(--ink);box-shadow:inset 0 0 0 3px var(--sheet),inset 0 0 0 4px var(--ink)}
+
+@media (max-width:1040px){.room.withdetails{grid-template-columns:minmax(0,1fr) 272px}.panel section{padding-inline:16px}.panelhead{padding-inline:16px}}
+/* narrow: set by the room in a small window, and where subagents' chats need the panel's place. */
+.room.narrow{position:relative}
+.room.narrow .panel{position:absolute;top:0;right:0;bottom:0;z-index:7;width:min(340px,100%);background:var(--sheet);box-shadow:-24px 0 48px -24px rgb(0 0 0/calc(.6*var(--shade)))}
+.panelveil{position:absolute;inset:0;z-index:6;background:rgb(0 0 0/calc(.22*var(--shade,1)))}
+@media (max-width:900px){.page{padding-inline:16px}}
+.item.narrowonly{display:none}
+.item.midonly{display:none}
+@media (max-width:640px){
+  .roomhead{padding-left:16px}
+  .roomhead>.ghostbtn>span{display:none}
+  /* The smallest window: files, canvas and terminal move from the top bar into the room's menu. */
+  .roomhead .kindbtn,.roomhead .termbtn{display:none}
+  .item.narrowonly{display:flex}
+  .transcript{padding-inline:4px}
+  .dock{padding:0 12px 12px}
+  .mine .bubble{max-width:88%}
+  .ev{column-gap:10px}
+  .pagehead.row,.setting{flex-wrap:wrap}
+  .newmeta{flex-wrap:wrap}
+  .foldermenu .pill{white-space:nowrap}
+}
+@container (max-width:340px){.cbar .crewpill{display:none}.cbar{gap:0}}
+
+/* Panel: the room at a glance. Field on top, then who is here, how far along, what they share. */
+.room.withdetails{grid-template-columns:minmax(0,1fr) 320px}
+/* The panel scrolls the way menus do, with no bar and a fade where there is more, so nothing in
+   it narrows the moment it grows past the window. */
+.panel{border-left:1px solid var(--line);overflow:auto;min-width:0;display:flex;flex-direction:column;mask-image:linear-gradient(to bottom,transparent,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),transparent);animation:slidein 640ms cubic-bezier(.65,0,.35,1) both,edges linear both;animation-timeline:auto,scroll(self)}
+.panel::-webkit-scrollbar{width:0;height:0}
+@keyframes slidein{from{opacity:0;transform:translateX(8px)}}
+/* The panel's header lines up with the room header, so one hairline runs across both panes. */
+.panelhead{height:44px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink);white-space:nowrap;-webkit-app-region:drag}
+.panelhead span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.panelhead i{width:6px;height:6px;border-radius:1.5px;background:var(--faint);flex:none;transition:background-color 300ms var(--out)}
+.panelhead.working i{background:var(--live);animation:breathe 1.4s ease-in-out infinite}
+.panelhead.waiting{color:var(--warn)}
+.panelhead.waiting i{background:var(--warn)}
+.panelhead.idle{color:var(--dim)}
+.now{flex:none;padding:12px 0;border-bottom:1px solid var(--line)}
+.nowfield{-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.panel section{padding:20px 20px 16px;border-bottom:1px solid var(--line)}
+.panel section:last-child{border:0;padding-bottom:24px}
+.panel h2{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel h2 small{font:11px var(--mono);font-weight:400;color:var(--faint)}
+.crew{display:flex;align-items:flex-start;gap:10px;min-height:40px;padding:4px 0;transition:opacity 300ms var(--out)}
+.crew>.meter{margin-top:4px}
+.crew .grow{display:flex;flex-direction:column;line-height:1.3;font-size:12.5px}
+.crew small{font-size:11.5px;color:var(--faint)}
+.crew.on small{color:var(--dim)}
+.crew.spent{opacity:.45}
+.crew .meter i{width:2px;height:8px}
+.mem{display:flex;align-items:center;gap:10px;height:30px;font-size:12.5px;color:var(--dim)}
+.mem .grow small{font:11px var(--mono);color:var(--faint);margin-left:8px}
+.mem .late,.mem .fresh{display:flex;align-items:center;gap:4px;font-size:11.5px}
+.mem .late{color:var(--ink)}
+.mem .late .mark{margin-right:2px}
+.mem .fresh{color:var(--faint)}
+.memfoot{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:12px;line-height:1.45;color:var(--faint)}
+
+/* New room: the code band, labelled with the crew, above the question. */
+.ideas{display:flex;gap:8px;flex-wrap:wrap}
+.ideas button{height:28px;padding:0 12px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line2);font-size:12px;color:var(--dim);transition:color 140ms var(--out),background-color 140ms var(--out)}
+@media (hover:hover){.ideas button:hover{color:var(--ink);background:var(--hover)}}
+
+/* Pages */
+/* Room for the scrollbar is kept on both sides, so a page that grows past the window, or a tab
+   that is shorter than the last, does not step sideways. */
+.page{height:100%;overflow:auto;scrollbar-gutter:stable both-edges;padding:36px 24px 48px;display:flex;flex-direction:column;align-items:center;gap:24px}
+.page>*{width:100%;max-width:var(--col)}
+.page>.btn{width:auto;align-self:center}
+.pagehead h1{font-size:22px;font-weight:500;letter-spacing:-.01em}
+.pagehead p{color:var(--dim);margin-top:4px}
+label.field{display:flex;flex-direction:column;gap:6px;max-width:440px}
+.field>span{font-size:12px;font-weight:500}
+.field input{height:32px;min-height:32px;padding:0 10px;border-radius:7px;box-shadow:inset 0 0 0 1px var(--control);font:12px var(--mono);transition:box-shadow 140ms var(--out);flex:1}
+.field input:focus{box-shadow:inset 0 0 0 1px var(--focus)}
+.field input::placeholder{color:var(--faint)}
+.field small{font-size:11.5px;color:var(--faint)}
+.field a{color:var(--dim)}
+.group h2{display:flex;align-items:baseline;gap:12px;font-size:13px;font-weight:500}
+.group{display:flex;flex-direction:column;gap:12px}
+.group h2 .btn{margin-left:auto}
+.settings{border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
+.setting{display:flex;align-items:center;gap:16px;padding:16px 20px;border-top:1px solid var(--line)}
+.setting:first-child{border:0}
+.setting .grow{display:flex;flex-direction:column}
+.setting b{font-weight:500}
+.setting span{font-size:12px;color:var(--dim)}
+
+/* Onboarding: no chrome, one thing per screen. */
+.onboard{height:100%;position:relative;overflow:auto;transition:opacity 420ms var(--out),transform 420ms var(--out)}
+.onboard.leaving{opacity:0;transform:scale(.99)}
+.obdrag{position:absolute;inset:0 0 auto;height:44px;-webkit-app-region:drag;z-index:2}
+.obcol{width:100%;max-width:768px;margin:0 auto;padding:16vh 24px 48px;display:flex;flex-direction:column}
+.band{display:block;width:100%}
+.obpage{display:flex;flex-direction:column;gap:10px;animation:land 500ms var(--out) both}
+.obpage h1{font-size:30px;font-weight:500;letter-spacing:-.02em;line-height:1.15}
+.obpage>p{max-width:520px;color:var(--dim);font-size:14px;margin-bottom:14px}
+.obpage>.btn{align-self:flex-start;margin-top:14px}
+.agentlist{min-height:240px;display:flex;flex-direction:column}
+.arow{display:flex;align-items:center;gap:12px;height:44px;border-bottom:1px solid var(--line);animation:land 300ms var(--out) both}
+.arow b{font-weight:500}
+.arow code{color:var(--faint)}
+.folderpick{display:flex;align-items:center;gap:12px;height:48px;padding:0 16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line2);transition:background-color 140ms var(--out)}
+.folderpick code{font-size:12px}
+.folderpick span{font-size:12px;color:var(--dim)}
+@media (hover:hover){.folderpick:hover{background:var(--hover)}}
+.obsteps{display:flex;align-items:center;gap:4px;height:24px;margin:20px 0 28px}
+.obsteps i{position:relative;width:20px;height:3px;border-radius:2px;background:var(--cell);overflow:hidden;transition:width 500ms var(--out)}
+.obsteps i b{position:absolute;inset:0;background:var(--live);transform:scaleX(0);transform-origin:left;transition:transform 600ms var(--move)}
+.obsteps i.on b,.obsteps i.cur b{transform:none}
+.obsteps i.cur{width:36px}
+.obback{margin-left:12px;font:11px var(--mono);color:var(--faint);transition:color 140ms var(--out);animation:fadein 300ms var(--out) both}
+@media (hover:hover){.obback:hover{color:var(--ink)}}
+
+/* Palette and toast */
+.scrim{position:fixed;inset:0;width:auto;max-width:none;z-index:40;-webkit-app-region:no-drag;background:rgba(0,0,0,.32);display:flex;justify-content:center;padding-top:15vh;animation:fadein 220ms var(--out) both}
+[data-theme=light] .scrim{background:rgba(20,20,18,.14)}
+/* The window still moves by its top edge while a dialog is open. */
+.scrim::before{content:"";position:absolute;top:0;left:0;right:0;height:36px;-webkit-app-region:drag}
+.palette{position:relative;width:600px;align-self:flex-start}
+.pglow{position:absolute;inset:0;border-radius:14px;box-shadow:0 32px 80px -12px rgba(0,0,0,.6);pointer-events:none}
+.pbody{position:relative;max-height:460px;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--sheet);box-shadow:inset 0 0 0 1px var(--line2);will-change:transform,clip-path}
+.scrim.leaving{animation:dimout 280ms var(--out) both;pointer-events:none}
+@keyframes dimout{to{background-color:transparent}}
+[data-theme=light] .pglow{box-shadow:0 32px 80px -16px rgba(0,0,0,.22)}
+.pinput{display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;border-bottom:1px solid var(--line);color:var(--faint);flex:none}
+.pinput input{flex:1;height:100%;font-size:14.5px;color:var(--ink)}
+.pinput input::placeholder{color:var(--faint)}
+.pinput .pclose{display:flex;padding:4px;margin:-4px;border-radius:6px;cursor:pointer}
+@media (hover:hover){.pinput .pclose:hover kbd{color:var(--ink);box-shadow:inset 0 0 0 1px var(--faint)}}
+.pinput kbd{margin:0;padding:2px 6px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line2);opacity:1;color:var(--faint);font-size:11px}
+/* Room for the bar is always kept, as wide as the padding on the other side, so the rows do not
+   widen when a search leaves too few to scroll. */
+.plist{overflow:auto;padding:6px 0 6px 6px;scrollbar-gutter:stable}
+.plist::-webkit-scrollbar{width:6px}
+.pgroup{padding:10px 12px 4px;font:11px var(--mono);color:var(--faint)}
+.pgroup:first-child{padding-top:4px}
+.plist button{display:flex;width:100%;align-items:center;gap:16px;height:34px;padding:0 12px;border-radius:8px;color:var(--dim);transition:background-color 90ms var(--out),color 90ms var(--out)}
+.plist button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plist button.hit span{font-size:12.5px}
+.plist button.on{background:var(--hover);color:var(--ink)}
+.plist small{margin-left:auto;flex:none;max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:11px var(--mono);color:var(--faint)}
+.plist .empty{display:block;padding:20px 12px;border-radius:0;box-shadow:none;color:var(--faint);text-align:center}
+/* By the clock, not by animation: with reduced motion the fade would end at once and hide it. */
+.toast{position:fixed;left:50%;bottom:24px;z-index:50;transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:var(--ink);color:var(--ground);font-size:12.5px;animation:toast 2.6s var(--out) both}
+.toast.long{animation:landmid 260ms var(--out) both;display:flex;align-items:center;max-width:min(620px,calc(100vw - 48px))}
+/* paused, not held: .held is an attached picture (pictures.css), which would take the toast out of its place. */
+.toast.paused{animation-play-state:paused}
+.transcript:focus-visible{outline-offset:-2px}
+.toast .reportbtn{color:var(--ground);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ground) 30%,transparent);flex:none}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,6px)}8%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+/* land for things centred with translateX(-50%), which a plain translateY would drop. */
+@keyframes landmid{from{opacity:0;transform:translate(-50%,6px)}}
+
+/* Live rooms */
+.booting,.room.loading{height:100%;display:grid;place-items:center;color:var(--faint)}
+.roomfail{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;text-align:center;color:var(--dim);animation:fadein 300ms var(--out) both}
+.rise{animation:rise 640ms var(--out) both;animation-delay:calc(var(--i,0) * 70ms + 60ms)}
+.titleedit{font-size:13.5px;font-weight:500;height:28px;padding:0 8px;margin-left:-8px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line2);min-width:240px}
+.tag{height:20px;padding:0 6px;border-radius:4px;font:11px var(--mono);color:var(--faint);box-shadow:inset 0 0 0 1px var(--line2)}
+.replaybar{display:flex;align-items:center;gap:10px;height:40px;padding:0 24px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--dim);animation:fadein 200ms var(--out) both}
+.replaybar .dot{width:6px;height:6px;border-radius:50%;background:var(--live);animation:breathe 1.2s ease-in-out infinite}
+.replaybar code{color:var(--faint)}
+.roomempty{margin:20vh auto 0;max-width:360px;text-align:center;font-size:13px;color:var(--faint);line-height:1.6}
+.ev.flash .evbody,.mine.flash .bubble,.trail.flash{animation:flash 1.6s var(--out)}
+@keyframes flash{0%,30%{box-shadow:0 0 0 6px var(--hover),inset 0 0 0 1px var(--line2);background:var(--hover)}100%{box-shadow:0 0 0 0 transparent}}
+
+.who{display:flex;align-items:baseline;gap:8px;line-height:20px}
+.who .name{font-size:13px;font-weight:500}
+.when{font:11px var(--mono);color:var(--faint);opacity:0;transition:opacity 160ms var(--out)}
+.ev:hover .when,.hands .when{opacity:1}
+.handhead .when{margin-left:auto}
+.err{font-size:12.5px;line-height:1.5;color:var(--bad)}
+.err.soft{color:var(--faint);font:11px var(--mono)}
+.gutdot.bad{background:var(--bad)}
+.note.bad .evbody{color:var(--bad)}
+.note .rich p{font-size:12.5px;color:inherit}
+
+/* Everything an agent or the person wrote can be selected and copied, lists and headings too. */
+.rich{display:flex;flex-direction:column;gap:10px;min-width:0;user-select:text;overflow-wrap:anywhere}
+.rich p{font-size:14px;line-height:1.62;overflow-wrap:anywhere}
+.rich h4{font-size:13.5px;font-weight:600;margin-top:4px}
+.rich blockquote{display:flex;flex-direction:column;gap:8px;padding:1px 0 1px 14px;box-shadow:inset 2px 0 0 var(--line2)}
+.rich blockquote cite{font:11px var(--mono);font-style:normal;color:var(--faint);margin-bottom:-4px}
+.rich ul,.rich ol{display:flex;flex-direction:column;gap:4px;padding-left:20px;font-size:14px;line-height:1.55}
+.rich ul{list-style:none;padding-left:16px}
+.rich ul>li{position:relative}
+.rich ul>li::before{content:"";position:absolute;left:-13px;top:.72em;width:5px;height:1px;background:var(--faint)}
+.rich ol{padding-left:22px}
+.rich ol>li::marker{font:11.5px var(--mono);color:var(--faint)}
+.rich li.todo{display:flex;align-items:flex-start;gap:10px}
+.rich ul>li.todo{margin-left:-16px}
+.rich li.todo::before{display:none}
+.rich li.todo>i{position:relative;flex:none;width:14px;height:14px;margin-top:4px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line2)}
+.rich li.todo.done>i{background:var(--lit);box-shadow:none}
+.rich li.todo.done>i::after{content:"";position:absolute;left:4.5px;top:2px;width:3.5px;height:7px;border:solid var(--on-lit);border-width:0 1.6px 1.6px 0;transform:rotate(42deg)}
+.rich li.todo.done>span{color:var(--dim)}
+.rich code{font:12.5px/1 var(--mono);padding:1px 5px;border-radius:4px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--line)}
+.rich a{color:color-mix(in oklab,var(--link) 86%,var(--ink));text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;transition:text-decoration-color 140ms var(--out)}
+.rich a:hover{text-decoration-color:var(--link)}
+.codeblock{position:relative;padding:12px 14px;border-radius:8px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);font:12px/1.6 var(--mono);color:var(--code);overflow-x:auto;white-space:pre}
+/* Code in four roles at most. Without a theme they are steps of ink; a theme sets the three
+   colours from its accent and its ASCII ramp (src/lib/codecolors.ts), checked against the block. */
+:root{--code:color-mix(in oklab,var(--ink) 78%,transparent);--code-key:var(--ink);--code-str:color-mix(in oklab,var(--ink) 60%,transparent);--code-num:var(--ink);--code-com:color-mix(in oklab,var(--ink) 46%,transparent)}
+[data-theme=light]{--code-com:color-mix(in oklab,var(--ink) 58%,transparent)}
+.codeblock .k{color:var(--code-key)}
+.codeblock .s{color:var(--code-str)}
+.codeblock .n{color:var(--code-num)}
+.codeblock .c{color:var(--code-com)}
+.codewrap[data-lang]::after{content:attr(data-lang);position:absolute;top:1px;right:1px;padding:6px 9px 4px;border-radius:0 7px 0 6px;background:var(--well);font:11px var(--mono);color:var(--faint);pointer-events:none}
+.codewrap{position:relative;min-width:0}
+/* One copy button on every fenced block. It shows when the block is hovered or the button has
+   the keyboard, and stays while it says Copied. The copy icon gives way to a tick in place. */
+.codecopy{position:absolute;z-index:1;top:6px;right:6px;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 7px;border-radius:6px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line2);font-size:11.5px;color:var(--code);opacity:0;transition:opacity 140ms var(--out),color 140ms var(--out),scale 140ms var(--out)}
+.codewrap:hover .codecopy,.codecopy:focus-visible,.codecopy.done{opacity:1}
+.codecopy:active{scale:.96}
+/* The language label steps aside for the button, which takes its corner. */
+.codewrap[data-lang]::after{transition:opacity 140ms var(--out)}
+.codewrap[data-lang]:is(:hover,:has(.codecopy:focus-visible),:has(.codecopy.done))::after{opacity:0}
+.codecopy.done{color:var(--ink)}
+.codecopy .glyph{position:relative;width:13px;height:13px}
+.codecopy .glyph svg{position:absolute;inset:0;width:13px;height:13px;transition:opacity 200ms var(--out),scale 200ms var(--out)}
+.codecopy .glyph svg:last-child{opacity:0;scale:.6}
+.codecopy.done .glyph svg:first-child{opacity:0;scale:.6}
+.codecopy.done .glyph svg:last-child{opacity:1;scale:1}
+@media (prefers-reduced-motion:reduce){.codecopy,.codecopy .glyph svg{transition:none}}
+@media (hover:hover){.codecopy:hover{color:var(--ink)}}
+/* A prompt or a message to paste somewhere reads as text: the words wrap and keep the ink. */
+.codewrap.prose .codeblock{font:13.5px/1.6 var(--sans);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;padding:13px 16px}
+/* The first line stops short of the button, so the two never sit on each other. */
+.codewrap.prose .codeblock::before{content:"";float:right;width:78px;height:20px}
+.rich em{font-style:italic}
+.rich hr{height:1px;margin:4px 0;border:0;background:var(--line)}
+.tablewrap{max-width:100%;overflow-x:auto;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line)}
+.rich table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.5}
+.rich th,.rich td{padding:7px 12px;text-align:left;vertical-align:top;overflow-wrap:normal;word-break:normal}
+.rich th{font-size:12px;font-weight:500;color:var(--dim);background:var(--hover);white-space:nowrap}
+.rich tr+tr td,.rich tbody tr:first-child td{border-top:1px solid var(--line)}
+.caret{display:inline-block;width:2px;height:1.1em;margin-left:3px;border-radius:1px;vertical-align:-.18em;background:var(--live);animation:caretsoft 1.1s ease-in-out infinite}
+@keyframes caretsoft{0%,100%{opacity:.9}50%{opacity:.15}}
+
+.busyline{display:flex;align-items:center;gap:12px;height:22px;font-size:12.5px}
+/* What an agent did, where it did it: quiet lines between its words, each with what it was. */
+.trail{display:flex;flex-direction:column;gap:2px;min-width:0;margin:4px 0}
+.trail:first-child{margin-top:0}
+.did{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-width:0;max-width:100%;min-height:24px;font-size:12.5px;line-height:20px;color:var(--faint);animation:fadein 260ms var(--out) both}
+.did>svg:first-child{flex:none;width:14px;height:14px}
+.did .verb{flex:none}
+.did>:is(code,q){flex:0 1 auto;min-width:0;max-width:calc(100% - 160px);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.did>code{font:11.5px/20px var(--mono)}
+.did>.cmdline{flex:0 1 auto;max-width:calc(100% - 110px);color:var(--dim)}
+.did>small{flex:none;font:11px/20px var(--mono);color:var(--faint)}
+.did.bad>small,.did>.bad{color:var(--bad)}
+.acts{display:flex;flex-direction:column;min-width:0}
+.actsum{align-self:flex-start;flex-wrap:nowrap;padding:0;text-align:left;font-feature-settings:"tnum";transition:color 140ms var(--out)}
+.actsum .verb{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actsum .bad{flex:none}
+@media (hover:hover){.actsum:hover{color:var(--dim)}}
+.actsum .chev{flex:none;margin-left:-2px;transition:transform 200ms var(--out)}
+.acts.open .actsum .chev{transform:rotate(90deg)}
+.actlist{display:flex;flex-direction:column;margin:2px 0 6px 6.5px;padding-left:15px;border-left:1px solid var(--line2)}
+/* What was claimed, and beside it what settles it: one line each, the two columns in step. */
+.proofs{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px}
+.proof{display:grid;grid-column:1/-1;grid-template-columns:subgrid;font-size:12.5px;line-height:24px}
+.proof b{display:flex;align-items:baseline;gap:8px;font-weight:400}
+.proof i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--ink);transform:translateY(-1px)}
+/* Green marks a verified result: the proof wears the check, in the colour that means it. */
+.proof>b>svg{flex:none;width:13px;height:13px;color:var(--okay);transform:translateY(2px)}
+/* An unproved claim is something to look at, not a failure. */
+.proof.bad{color:var(--warn)}
+.proof.bad i{background:var(--warn)}
+/* A check that ran and did not pass is a failure. One still running is neither. */
+.proof.failed,.proof.failed>b>svg{color:var(--bad)}
+.proof.running,.proof.running>b>svg{color:var(--dim)}
+.proof.running>b>svg{width:10px;height:10px;margin:0 1px;transform:none;align-self:center}
+.how{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;min-width:0}
+.how:has(>.note)>.cmdline{max-width:calc(100% - 140px)}
+.how .note{min-width:0;font-size:12px;color:var(--faint)}
+.how .note:first-child{line-height:18px;padding-block:3px}
+.how .checkacts{order:2;flex:1 0 100%}
+@media (max-width:620px){.proofs{grid-template-columns:minmax(0,1fr)}.how{padding-left:14px}}
+.msgtools{display:flex;align-items:center;gap:12px;height:24px;margin-top:-2px;font:11px var(--mono);color:var(--faint);opacity:0;transition:opacity 160ms var(--out)}
+.ev:hover>.evbody>.msgtools,.msgtools:focus-within{opacity:1}
+/* Under the newest answer they stand ready, so the chat ends with something and not with a gap. */
+.ev:has(+.tail)>.evbody>.msgtools{opacity:1}
+/* Help inside a turn has them in its heading, where the time is, and takes no room for them. */
+.ev:has(+.ev.turn.on)>.evbody>.msgtools,.ev:has(+.ev.joinline)>.evbody>.msgtools{position:absolute;top:0;right:0;height:20px;margin:0;padding-left:12px;background:var(--sheet)}
+.ev:has(+.ev.turn.on):is(:hover,:focus-within) .when,.ev:has(+.ev.joinline):is(:hover,:focus-within) .when{opacity:0}
+/* A value is never broken across lines. When the column is narrow the cache share goes first, the tokens, time and price stay whole. */
+.msgtools>span:not(.spacer){flex:none;white-space:nowrap}
+.column{container:turn/inline-size}
+@container turn (max-width:560px){.msgtools .viacache{display:none}}
+.msgtools>button,.msgtools>.menuwrap>button{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;color:var(--faint);transition:color 120ms var(--out),background-color 120ms var(--out),transform 120ms var(--out)}
+.msgtools>button:hover,.msgtools>.menuwrap>button:hover{color:var(--ink);background:var(--hover)}
+.msgtools>button:active,.msgtools>.menuwrap>button:active{transform:scale(.92)}
+.msgtools>button svg,.msgtools>.menuwrap>button svg{width:14px;height:14px}
+.msgtools .menu{font:13px/1.5 var(--sans);color:var(--ink)}
+
+/* Not the message box, which is .composer.arena while side by side is on. */
+.arena:not(.composer){margin-top:24px;display:flex;flex-direction:column;gap:12px;animation:land 380ms var(--out) both}
+.arenahead{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}
+.arenahead b{font-weight:500;color:var(--ink)}
+.arenahead span{margin-left:auto;font:11px var(--mono);color:var(--faint)}
+.arenacols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}
+.arenacol{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);transition:opacity 300ms var(--out),box-shadow 300ms var(--out)}
+.arenacol .rich p,.arenacol .rich ul,.arenacol .rich ol{font-size:13px}
+.arenacol.picked{box-shadow:inset 0 0 0 1px var(--ink)}
+.arenacol.dim{opacity:.5}
+.arenacol .keep{align-self:flex-start;margin-top:auto}
+
+.suggest{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);z-index:15;display:flex;flex-direction:column;padding:4px;border-radius:12px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 16px 40px rgb(0 0 0/calc(.35*var(--shade)));animation:menu 160ms var(--out) both;transform-origin:bottom left}
+.suggest button{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:8px;font-size:13px;text-align:left}
+.suggest button b{font-weight:500;flex:none}
+.suggest button span{color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suggest button.on{background:var(--hover)}
+.composer{position:relative}
+.composer.arena{box-shadow:inset 0 0 0 1px var(--line2),0 0 0 4px var(--hover)}
+.pill svg{width:13px;height:13px}
+.send{transition:transform 120ms var(--out),opacity 160ms var(--out),background-color 160ms var(--out)}
+.send:active:not(:disabled){transform:scale(.92)}
+.send.stop{background:var(--well);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.pill,.chip,.ideas button,.iconbtn,.btn,.ghostbtn{transition-property:color,background-color,box-shadow,opacity,transform}
+.pill:active,.chip:active,.ideas button:active,.iconbtn:active,.ghostbtn:active,.btn:active:not(:disabled){transform:scale(.97)}
+
+.mem{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:6px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:8px;text-align:left;transition:background-color 120ms var(--out)}
+@media (hover:hover){.mem:hover{background:var(--hover)}}
+.memrow.open .mem{background:var(--hover)}
+.mem .grow{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:12.5px}
+.mem .grow b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mem .grow small{font:11px var(--mono);color:var(--faint);flex:none}
+.late{display:inline-flex;align-items:center;gap:4px;font:11px var(--mono);color:var(--warn);flex:none}
+.fresh{font:11px var(--mono);color:var(--faint);flex:none}
+.memtext{display:flex;flex-direction:column;gap:8px;padding:8px 0 12px;animation:land 220ms var(--out) both}
+.memtext pre{max-height:180px;overflow:auto;font:11.5px/1.55 var(--mono);color:var(--dim);white-space:pre-wrap}
+.memtext textarea{padding:8px 10px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--control);font:11.5px/1.55 var(--mono);resize:vertical}
+.memfoot{margin-top:6px;font-size:11.5px;line-height:1.5;color:var(--faint)}
+.hint{font-size:12px;line-height:1.55;color:var(--faint)}
+.panelhead.working i{background:var(--live);animation:breathe 1.2s ease-in-out infinite}
+
+/* New room */
+.newmeta{display:flex;align-items:center;gap:6px}
+.newmeta>*{flex:none}
+.newmeta>.foldermenu{flex:0 1 auto;min-width:0}
+.foldermenu .pill{max-width:100%}
+.foldermenu .pill>.mono{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.packmenu .pill{height:28px;padding:0 8px 0 12px;gap:4px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.packmenu .pilltext{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.packmenu.on .pill{color:var(--ink);background:var(--hover);box-shadow:inset 0 0 0 1px var(--line2)}
+.packmenu .menu{top:calc(100% + 6px);bottom:auto;width:360px;transform-origin:top left}
+.packmenu .item{padding:7px 10px}
+.packmenu .item .grow{flex-direction:row;align-items:baseline;gap:10px;overflow-wrap:normal}
+.packmenu .item b{flex:none}
+.packmenu .item .grow span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--faint)}
+/* An open menu that has to flip upward lies over the message box, not under it. */
+.newmeta:has(.menu){z-index:30}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:14px;font-size:12px;color:var(--dim);box-shadow:inset 0 0 0 1px var(--line);transition-duration:140ms}
+.chip.mono{font:11.5px var(--mono)}
+.chip svg{width:14px;height:14px}
+@media (hover:hover){.chip:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}}
+.chip.on{color:var(--ink);background:var(--hover);box-shadow:inset 0 0 0 1px var(--line2)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.noagents{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border-radius:14px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--dim)}
+.noagents b{color:var(--ink);font-weight:500}
+
+/* Settings. A row that stacks never wraps: wrapped, a column is as wide as its widest child and
+   runs past a small window. */
+.setting.col{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:12px}
+.mono{font-family:var(--mono)}
+.quiet{color:var(--faint)}
+.pagehead.row{display:flex;align-items:flex-end;gap:16px}
+
+/* Onboarding */
+.obfacts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:6px 0 4px;border-radius:12px;overflow:hidden;background:var(--line);box-shadow:inset 0 0 0 1px var(--line)}
+.obfacts span{display:flex;flex-direction:column;gap:4px;padding:14px 16px;background:var(--sheet);font-size:12px;line-height:1.45;color:var(--faint)}
+.obfacts b{font-size:13px;font-weight:500;color:var(--ink)}
+.obpage{animation:none}
+.obpage>.btn:not(.rise){animation:fadein 400ms var(--out) both}
+.arow .anote{font-size:11.5px;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
+.arow.ghost i{width:18px;height:18px;border-radius:4px;background:var(--hover)}
+.arow.ghost b{width:120px;height:10px;border-radius:3px;background:var(--hover)}
+.arow.ghost code{width:72px;height:10px;border-radius:3px;background:var(--hover)}
+.arow.ghost{animation:ghost 1.4s ease-in-out infinite both;animation-delay:calc(var(--i) * 120ms)}
+@keyframes ghost{0%,100%{opacity:.5}50%{opacity:1}}
+.obnote{font-size:12px;color:var(--faint)}
+.onboard.leaving{opacity:0;transform:translateY(-8px) scale(.995)}
+
+/* One pass, not a loop: a looping animation cut to a millisecond would flicker a thousand times a second. */
+@media (prefers-reduced-motion:reduce){.toast:not(.long){animation:none}*,::before,::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+/* A surface lib/fit.ts sizes is measured the moment its height cap is lifted, so that must not run as
+   a transition: it read the old height, dropped the cap and flickered between the two. */
+.menu,.suggest{transition-property:none}}
+
+/* Local model setup */
+.localbox{display:flex;flex-direction:column;gap:10px}
+.localbox p{margin:0;font-size:12.5px;line-height:1.55;color:var(--dim);max-width:60ch}
+.localbox .btn .quiet{margin-left:10px;font:11px var(--mono);color:inherit;opacity:.55}
+.pullrow{display:flex;align-items:center;gap:14px;min-height:30px}
+.pullrow>.mono{font-size:12px;width:120px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pullbar{display:flex;gap:14px;align-items:center;font:11.5px var(--mono);color:var(--faint);white-space:pre;flex:1;min-width:0}
+.pullbar .bar b{font-weight:400;color:var(--live)}
+.pullbar.done,.pullbar.done .bar b{color:var(--ink)}
+.pullbar.failed{color:var(--bad)}
+
+/* Onboarding: fixes and installs */
+/* What appears once the search settles opens its own room first, then fades in, so nothing
+   below it is shoved down in one frame. */
+.unfold{display:grid;grid-template-rows:1fr;animation:unfold 520ms var(--out) both;animation-delay:80ms}
+.unfold.late{animation-delay:220ms}
+.unfold>div{min-height:0;overflow:hidden}
+.unfold>div>*{animation:land 420ms var(--out) both;animation-delay:260ms}
+.unfold.late>div>*{animation-delay:400ms}
+@keyframes unfold{from{grid-template-rows:0fr}}
+.obfixbox{padding:12px 14px;margin:8px 0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line)}
+.obmissing{display:flex;flex-direction:column;gap:2px;padding-top:16px}
+.obmissing>small{font:11px var(--mono);color:var(--faint);padding-bottom:6px}
+.obmissing .row{margin-top:10px;gap:12px;font-size:12px}
+.obmiss{display:flex;align-items:center;gap:10px;height:30px;font-size:12.5px;color:var(--dim)}
+.obmiss .mark{opacity:.6}
+.obmiss .name{width:110px;flex:none}
+.obmiss .cmd{font:11.5px var(--mono);color:var(--faint);text-align:left;padding:3px 8px;border-radius:6px;transition:background-color 140ms var(--out),color 140ms var(--out);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:hover){.obmiss .cmd:hover{background:var(--hover);color:var(--ink)}}
+.arow code.todo{color:var(--warn)}
+.obfix{margin-left:30px}
+.seg button:has(.modeicon){display:inline-flex;align-items:center;gap:6px}
+.seg button.on .modeicon:not(.full){color:inherit}
+/* The beat between pressing stop and the engine confirming: motion halts and the text settles. */
+.room.stopping .caret{display:none}
+.room.stopping .shimmer{animation:none;color:var(--faint)}
+/* The folder picker on the new room page sits with the chips, so it wears their shape. */
+.foldermenu .pill{height:28px;padding:0 10px 0 12px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.foldermenu .pill svg:first-child{width:14px;height:14px}
+.foldermenu .pill .mono{font:11.5px var(--mono)}
+.foldermenu .menu{top:calc(100% + 6px);bottom:auto;transform-origin:top left;width:340px}
+.foldermenu .item .grow>span.mono{font:11.5px/1.45 var(--mono)}
+.newmeta{position:relative;z-index:3}
+.foldermenu .item .grow{min-width:0}
+.foldermenu .item .grow>span,.foldermenu .item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Live work: what an agent is doing, said plainly, with the time so far */
+.workline{display:flex;align-items:center;gap:9px;min-height:26px;margin-top:6px;font-size:13px;color:var(--dim)}
+.workline .loader{flex:none;opacity:.85}
+.workline .shimmer{flex:none}
+.workline :is(code,q){min-width:0;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workline code{font:12px var(--mono)}
+.workline time{flex:none;font:11px var(--mono);color:var(--faint);font-feature-settings:"tnum"}
+.workline time::before{content:"·";margin-right:9px;color:var(--faint)}
+
+/* The field of dots that live work happens on. A dim grid, and the same grid lit inside a band of
+   light that travels across it. Search and image share it, so waiting looks the same everywhere. */
+.developing .canvas{--pitch:8px}
+.developing .dots{position:absolute;inset:0;background-image:radial-gradient(circle at center,var(--ink) .9px,transparent 1.25px);background-size:var(--pitch) var(--pitch);background-position:center;opacity:.09}
+.developing .dots.lit{opacity:.85;
+  -webkit-mask-image:linear-gradient(100deg,transparent 34%,rgba(0,0,0,.3) 43%,#000 50%,rgba(0,0,0,.3) 57%,transparent 66%);mask-image:linear-gradient(100deg,transparent 34%,rgba(0,0,0,.3) 43%,#000 50%,rgba(0,0,0,.3) 57%,transparent 66%);
+  -webkit-mask-size:220% 100%;mask-size:220% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:dotpass 2.2s cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes dotpass{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0% 0;mask-position:0% 0}}
+.room.stopping .dots.lit{animation-play-state:paused}
+
+/* Subagents: one card, a row per subagent, in the same well as a search. Running rows shimmer
+   and show the tool they are on; finished rows keep their place and show how they ended. */
+.subs{margin:6px 0;max-width:600px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;animation:land 320ms var(--out) both}
+.ev.settled .subs{animation:none}
+.subs header{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;font-size:12.5px;color:var(--dim);white-space:nowrap}
+.subs header svg{flex:none;color:var(--faint)}
+.subs header b{font-weight:500;color:var(--ink)}
+.subs header .shimmer{font-size:12.5px}
+.subs header .meta{margin-left:auto;padding-left:12px;color:var(--faint);font-feature-settings:"tnum"}
+.subs header .bad{color:var(--bad)}
+.subrow{display:flex;gap:10px;width:100%;padding:10px 14px 11px calc(14px + var(--deep,0)*24px);border-top:1px solid var(--line);transition:background-color 120ms var(--out)}
+@media (hover:hover){button.subrow:hover{background:var(--hover)}}
+button.subrow:focus-visible{outline-offset:-2px}
+.subrow>.chev{flex:none;align-self:center;color:var(--faint)}
+.subicon{flex:none;display:grid;place-items:center;width:14px;height:18px;color:var(--faint)}
+.subicon svg{width:12px;height:12px}
+.subicon.running{color:var(--ink)}
+.subicon.done{color:var(--okay)}
+.subicon.failed{color:var(--bad)}
+.subicon.halted{color:var(--faint)}
+.subwhat{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.subline{display:flex;align-items:baseline;gap:10px;min-width:0}
+.subtask{font-size:13px;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subrow.done .subtask{color:var(--dim)}
+.subline small{margin-left:auto;flex:none;font:11px var(--mono);color:var(--faint)}
+.subdoing{display:flex;align-items:baseline;gap:10px;min-width:0;font-size:12px;color:var(--faint)}
+.subdoing code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11.5px var(--mono);color:var(--dim)}
+:is(.subnote,.substep){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.substep{color:var(--dim)}
+.subdoing small{margin-left:auto;flex:none;font:11px var(--mono);font-feature-settings:"tnum"}
+
+/* What a search brought back, where it brought back something to look at. */
+.xsearch{margin:6px 0;max-width:600px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;animation:land 320ms var(--out) both}
+.xsearch header{display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;font-size:12.5px;color:var(--dim);white-space:nowrap}
+.xsearch .src{display:grid;place-items:center;width:14px;color:var(--dim);flex:none}
+.xsearch .src svg{width:12px;height:12px}
+.xsearch header b{font-weight:500;color:var(--ink)}
+.xsearch .query{color:var(--ink);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.xsearch .meta{margin-left:auto;padding-left:12px;color:var(--faint);font-feature-settings:"tnum"}
+.xsearch .posts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.xsearch .posts:last-child{border-bottom:0}
+.xsearch .post{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px 14px 13px;background:var(--well);animation:land 520ms var(--out) both;animation-delay:calc(var(--i) * 140ms)}
+.xsearch .post .by{display:flex;align-items:center;gap:7px;min-width:0;font-size:12px}
+.xsearch .post .by b{font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xsearch .post .by small{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:11.5px;color:var(--faint);font-feature-settings:"tnum"}
+.xsearch .post p{margin:0;font-size:12.5px;line-height:1.45;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.xsearch footer{height:34px;display:flex;align-items:center;padding:0 14px;font-size:12px;color:var(--faint);font-feature-settings:"tnum"}
+.ident{flex:none;width:18px;height:18px;border-radius:50%;background:var(--sheet);box-shadow:inset 0 0 0 1px var(--line);fill:var(--dim)}
+
+/* An image on its way, at its own size. When it lands, the picture opens over the same spot. */
+.developing{margin:8px 0 0;max-width:560px}
+.developing .canvas{position:relative;aspect-ratio:var(--ar,3/2);border-radius:12px;overflow:hidden;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}
+.developing figcaption{display:flex;align-items:baseline;gap:16px;margin-top:8px;font-size:12.5px;line-height:1.45;color:var(--faint)}
+.developing figcaption span{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.developing figcaption small{flex:none;font:11px var(--mono);font-feature-settings:"tnum"}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0 round 12px);filter:blur(6px)}to{clip-path:inset(0 0 0 0 round 12px);filter:blur(0)}}
+
+.inboxrow .cmdask{line-height:1.6}
+.inboxrow .grow .cmdsize{margin:0 0 4px;font-size:12.5px;color:var(--dim)}
+.inboxrow .grow span{display:block;margin-top:3px;font-size:12px;color:var(--faint)}
+
+/* Cache clock in the receipt: a thin bar that drains as the cache cools. */
+.cacheclock{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.cclock{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.cclock i{position:relative;width:54px;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.cclock i::after{content:"";position:absolute;inset:0;background:var(--live);transform-origin:left;transform:scaleX(var(--k));transition:transform 1s linear}
+.cclock .mono{font:11px var(--mono);color:var(--faint);font-feature-settings:"tnum";min-width:66px;text-align:right}
+.cclock.cold{opacity:.5}
+/* The review menu opens up and to the left, from the message's tool row. */
+.menuwrap.up .menu{left:auto;right:0;width:270px;transform-origin:bottom right}
+.menuhead{padding:7px 10px 5px;font-size:11.5px;color:var(--faint)}
+.msgtools .menuwrap{display:flex}
+/* Each message is its own layer while it animates in, so the one with an open menu sits above the next. */
+.ev:has(.msgtools .menu){z-index:1}
+/* The message j and k landed on: a quiet bar in the gutter. */
+.kfocus{position:relative}
+.kfocus::before{content:"";position:absolute;left:-14px;top:2px;bottom:2px;width:2px;border-radius:1px;background:var(--focus);opacity:.5}
+
+/* Pushed messages and updates: a banner over the page, toasts in the corner, a card for big news. */
+.nbanner{position:fixed;top:14px;left:50%;z-index:45;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:min(720px,calc(100vw - 48px));padding:8px 8px 8px 16px;border-radius:12px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 14px 40px rgb(0 0 0/calc(.35*var(--shade)));font-size:13px;animation:landmid 320ms var(--out) both}
+/* Banners and toasts float over the draggable strip at the top of the window; without this the
+   window takes their clicks as a drag on macOS and the buttons never fire. */
+.nbanner,.ntoasts{-webkit-app-region:no-drag}
+.nbanner b{font-weight:500}
+.nbanner span span{color:var(--dim)}
+.ntoasts{position:fixed;top:14px;right:14px;z-index:46;display:flex;flex-direction:column;gap:8px;width:320px}
+.ntoast{display:flex;align-items:flex-start;gap:8px;padding:12px 8px 12px 14px;border-radius:12px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 14px 40px rgb(0 0 0/calc(.35*var(--shade)));font-size:13px;animation:land 320ms var(--out) both}
+.ntoast b{font-weight:500}
+.ntoast p{margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--dim)}
+.ntoast .linkbtn{margin-top:6px}
+/* Models that turned up: wider than what is only read, since each has its button. */
+.newmodels{align-self:flex-end;width:min(372px,calc(100vw - 28px));border-radius:12px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 14px 40px rgb(0 0 0/calc(.35*var(--shade)));font-size:13px;animation:land 320ms var(--out) both}
+.newmodels header{display:flex;align-items:center;justify-content:space-between;padding:7px 8px 5px 14px;color:var(--dim)}
+.newmodels header b{font-weight:500}
+.newmodels ul{list-style:none;margin:0;padding:0;max-height:min(420px,60vh);overflow-y:auto}
+.newmodels li{display:flex;align-items:center;gap:12px;padding:10px 14px 12px}
+.newmodels li+li{border-top:1px solid var(--line)}
+.newmodels li .mark{flex:none;align-self:flex-start;margin-top:1px}
+.newmodels li .grow{min-width:0}
+.newmodels li b{display:flex;align-items:center;gap:7px;font-weight:600;font-size:14px;line-height:20px;overflow-wrap:anywhere}
+.newmodels li .grow>span{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--dim);overflow-wrap:anywhere}
+.newmodels .btn{min-width:64px}
+.newmodels .innow{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--okay)}
+.newmodels p{padding:9px 14px 11px;border-top:1px solid var(--line);font-size:12px;line-height:1.45;color:var(--faint)}
+.ncard{position:relative;width:min(480px,calc(100vw - 48px));border-radius:16px;overflow:hidden;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 30px 80px -10px rgb(0 0 0/calc(.6*var(--shade)));animation:menu 320ms var(--out) both}
+.ncard img{display:block;width:100%;max-height:260px;object-fit:cover}
+.ncard .nclose{position:absolute;top:10px;right:10px;background:color-mix(in srgb,var(--sheet) 80%,transparent)}
+.ncard .nbody{display:flex;flex-direction:column;gap:10px;padding:20px 22px 18px}
+.ncard h2{font-size:19px;font-weight:500;letter-spacing:-.015em}
+.ncard p{font-size:13.5px;line-height:1.55;color:var(--dim)}
+.linkbtn{padding:0;font-size:12.5px;color:var(--link);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.reportctx{max-height:140px;overflow:auto;padding:10px 12px;border-radius:8px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);font:11.5px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap;word-break:break-word}
+/* Feedback sheet: calm panels like the composer, a sliding segmented control, the app's toggle. */
+.sheetcard.fb{width:min(520px,calc(100vw - 48px));gap:16px;padding:24px}
+.fbhead{display:flex;align-items:flex-start;gap:12px}
+.fbhead h2{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:500;letter-spacing:-.015em}
+.fbhead p{margin-top:5px;font-size:13px;line-height:1.5;color:var(--dim)}
+.fbkinds{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:11px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}
+.fbkinds button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;height:34px;border-radius:8px;font-size:12.5px;color:var(--dim);transition:color 160ms var(--out)}
+.fbkinds button.on{color:var(--ink)}
+.fbkinds svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.fbpill{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:8px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 1px 2px rgba(0,0,0,.25);transform:translateX(calc(var(--at) * 100%));transition:transform 260ms var(--out)}
+.fbbox,.fbline{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow 160ms var(--out)}
+.fbbox:focus-within,.fbline:focus-within{box-shadow:inset 0 0 0 1px var(--faint)}
+.fbbox>span{font-size:12.5px;font-weight:500;color:var(--ink)}
+.fbbox textarea{min-height:96px;resize:none;background:none;border:0;padding:0;font:14px/1.55 var(--sans);color:var(--ink)}
+.fbbox textarea::placeholder,.fbline input::placeholder{color:var(--faint)}
+.fbline{flex-direction:row;align-items:center;gap:12px;padding:0 14px;height:42px}
+.fbline>span{flex:none;font-size:12.5px;color:var(--dim)}
+.fbline input{flex:1;min-width:0;height:100%;background:none;border:0;font:13px var(--sans);color:var(--ink)}
+.fbctx{display:flex;flex-direction:column;gap:6px}
+.fbctx>span{font-size:11.5px;color:var(--faint)}
+.fbctx pre,.fbpeek{max-height:120px;overflow:auto;padding:10px 12px;border-radius:10px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);font:11.5px/1.5 var(--mono);color:var(--dim);white-space:pre-wrap;word-break:break-word}
+.fbattach{display:flex;align-items:center;gap:14px}
+.fbattach b{display:block;font-size:13px;font-weight:500}
+.fbattach span{display:block;margin-top:2px;font-size:12px;color:var(--faint)}
+.fbattach .linkbtn{font-size:12px;color:var(--dim)}
+.fbfoot{display:flex;align-items:center;gap:8px;padding-top:4px}
+.fbfoot>span{font-size:11.5px;line-height:1.45;color:var(--faint)}
+.fbsend kbd{margin-left:6px;font-size:11px;opacity:.6}
+.fbdone{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 12px 24px;text-align:center;animation:land 320ms var(--out) both}
+.fbdone svg{width:40px;height:40px;fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+.fbdone svg path{stroke-dasharray:16;stroke-dashoffset:16;animation:fbtick 420ms 160ms var(--out) forwards}
+@keyframes fbtick{to{stroke-dashoffset:0}}
+.fbdone b{font-size:16px;font-weight:500}
+.fbdone span{font-size:13px;color:var(--dim)}
+.reportbtn{margin-left:8px;padding:0 8px;height:24px;border-radius:6px;font-size:11.5px;color:var(--dim);box-shadow:inset 0 0 0 1px var(--line2);vertical-align:1px}
+@media (hover:hover){.reportbtn:hover{color:var(--ink)}}
+
+/* The room title takes clicks and a caret even though the header drags the window. */
+.roomhead h1,.roomhead input{-webkit-app-region:no-drag}
+html[data-platform=win32] .ntoasts,html[data-platform=win32] .nbanner{top:60px}
+/* On the start page the message box stands at the top, so what comes up there comes from below. */
+.app[data-view=new] .ntoasts{top:auto;bottom:14px}
+.app[data-view=new] .newmodels ul{max-height:max(130px,calc(100vh - 480px))}
+/* Made by, at the foot of Settings. */
+.maker{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px}
+.makerby{color:var(--faint)}
+.makerx{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow 140ms var(--out),background-color 140ms var(--out)}
+@media (hover:hover){.makerx:hover{background:var(--hover);box-shadow:inset 0 0 0 1px var(--line2)}}
+.makerx b{font-weight:600}
+
+/* A crewmate joining or stepping out: one line, the task cut to fit. */
+.ev.joinline>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* The savings card, previewed before it is copied, saved or posted. */
+.ncard.sharecard{width:min(640px,calc(100vw - 48px))}
+.ncard.sharecard img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;aspect-ratio:16/9}
+.sv-actions{display:flex;align-items:center;gap:8px}
+.sharesaid{font:11px var(--mono);color:var(--faint)}
+
+/* The card a ready update gets the first time, above the bar it leaves behind. */
+.ncard.nupdate .nbody{padding-top:24px}
+.nkicker{font:11px var(--mono);color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+
+/* Free models: cards in a grid, each one connected where it stands. */
+.freegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:24px}
+.freecard{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);min-width:0}
+.freecard.on{box-shadow:inset 0 0 0 1px var(--line2)}
+.freecard header{display:flex;align-items:center;gap:10px;min-width:0}
+.freename{display:flex;flex-direction:column;gap:2px;min-width:0}
+.freename b{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.freelimit{font:11px var(--mono);color:var(--faint)}
+.freecard p{font-size:13px;line-height:1.5;color:var(--dim)}
+.freecard p.freedata{font-size:12px;color:var(--faint)}
+.freecard p.freedata.warn::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:1px}
+.freekey{display:flex;flex-direction:column;gap:6px}
+.freekey small{font-size:12px;color:var(--dim)}
+.freekey input{height:32px;padding:0 10px;border-radius:8px;background:var(--sheet);box-shadow:inset 0 0 0 1px var(--control);font:12px var(--mono);color:var(--ink);min-width:0}
+.freecmd{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:8px;background:var(--sheet);box-shadow:inset 0 0 0 1px var(--line2);min-width:0}
+.freecmd code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.freecmd span{font:11px var(--mono);color:var(--faint)}
+.freeerr{font-size:12px;color:var(--bad,#e5675a)}
+.freeact{display:flex;justify-content:flex-end;gap:8px;margin-top:auto;padding-top:4px}
+.freeon{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);height:28px}
+.freeon svg{width:12px;height:12px}
+.freenote{margin-top:20px;font-size:12px;color:var(--faint)}
+.savings .sv-actions .sv-range{margin-top:0;align-self:auto}
+
+
+/* The plan. Drawn live: row by row each box is traced from its top corner in one stroke, then its
+   step fades in. Done steps fill, tick and strike through; the step being worked on has a slow
+   breathing dot. Only strokes, opacity and transforms move. */
+.plan{margin:8px 0 4px;max-width:600px;overflow:hidden}
+.plan ol{list-style:none;margin:0;padding:0}
+.planrow{display:flex;align-items:flex-start;gap:10px;padding:4px 0;font-size:13.5px;line-height:21px;color:var(--ink)}
+.planbox{flex:none;width:16px;height:16px;margin-top:2.5px;overflow:visible}
+/* The dash is a fifth longer than the outline: the traced line closes while it is still moving,
+   and the easing's slow tail runs past the join instead of leaving a gap at it. */
+.planbox .frame{fill:none;stroke:var(--faint);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1.2 1.2;stroke-dashoffset:0;transition:stroke 500ms var(--out)}
+.planbox .fill{fill:var(--ink);opacity:0;transform:scale(.5);transform-origin:8px 8px;transition:opacity 360ms var(--out),transform 560ms cubic-bezier(.34,1.36,.64,1)}
+.planbox .tick{fill:none;stroke:var(--ground);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1.2 1.2;stroke-dashoffset:1.2;transition:stroke-dashoffset 460ms 240ms cubic-bezier(.65,0,.35,1)}
+.planbox .pulse{fill:var(--ink);opacity:0;transform:scale(.5);transform-origin:8px 8px}
+.plantext{min-width:0;flex:1}
+.planstep{background:linear-gradient(currentColor,currentColor) 0 58%/0 1px no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size 700ms 420ms cubic-bezier(.65,0,.35,1),color 600ms 300ms var(--out)}
+.planrow.done{color:var(--faint)}
+.planrow.done .frame{stroke:var(--ink)}
+.planrow.done .fill{opacity:1;transform:none}
+.planrow.done .tick{stroke-dashoffset:0}
+.planrow.done .planstep{background-size:100% 1px}
+.planrow.on .frame{stroke:var(--ink)}
+.planrow.on .pulse{animation:planpulse 1.6s ease-in-out infinite}
+@keyframes planpulse{0%,100%{opacity:.2;transform:scale(.45)}50%{opacity:.85;transform:scale(.9)}}
+.drawing .planrow .frame{animation:plantrace 1500ms both;animation-delay:var(--d)}
+/* The line is traced in ink and settles to the resting grey once it has closed. */
+@keyframes plantrace{from{stroke-dashoffset:1.2;stroke:var(--ink);animation-timing-function:cubic-bezier(.55,0,.3,1)}48%{stroke-dashoffset:0;stroke:var(--ink);animation-timing-function:ease}to{stroke-dashoffset:0}}
+.drawing .planrow .plantext{animation:planin 700ms var(--out) both;animation-delay:calc(var(--d) + 520ms)}
+@keyframes planin{from{opacity:0;transform:translateX(-8px)}}
+
+/* While the plan is looked at, each cell takes its step's part of the time. */
+.planbar{display:grid;gap:3px;margin:2px 0 10px;transition:grid-template-columns 460ms cubic-bezier(.3,1,.4,1)}
+.planbar i{height:3px;border-radius:2px;background:var(--cell);overflow:hidden;position:relative}
+.planbar i::after{content:"";position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform 560ms var(--out)}
+.planbar i.done::after{transform:none}
+.planbar i.on::after{opacity:.35;transform:none;animation:planbreathe 1.6s ease-in-out infinite}
+.planbar i{transition:opacity 200ms var(--out)}
+.planbar.looking i:not(.look){opacity:.4}
+@keyframes planbreathe{50%{opacity:.7}}
+
+/* Handed to the panel: the rows close up and fade, the chat below glides up after them. */
+.plan{display:grid;grid-template-rows:1fr;transition:grid-template-rows 760ms cubic-bezier(.65,0,.35,1),opacity 480ms var(--out),margin 760ms cubic-bezier(.65,0,.35,1)}
+.plan>ol{min-height:0}
+/* Closed, the card takes no room at all, the gap between blocks included, so removing it moves nothing. */
+.plan.leaving{grid-template-rows:0fr;opacity:0;margin:0 0 -10px}
+
+/* In the panel. */
+.planside h2 small{font-feature-settings:"tnum"}
+.planside .planrow{font-size:12.5px;line-height:18px;padding:4px 0}
+.planside .planbox{width:14px;height:14px;margin-top:2px}
+.planside.arriving{animation:planglow 1400ms var(--out) both}
+/* A plan that arrives in a panel already open takes its room over a moment, so the sections
+   under it slide down. */
+.planside.opening{interpolate-size:allow-keywords;flex:none;min-height:0;overflow:clip;animation:sideopen 520ms cubic-bezier(.65,0,.35,1) both}
+.planside.opening.arriving{animation:planglow 1400ms var(--out) both,sideopen 520ms cubic-bezier(.65,0,.35,1) both}
+@keyframes sideopen{from{height:0;padding-block:0;opacity:0}}
+@keyframes planglow{from{background-color:var(--hover)}}
+.planwho{display:block;font-size:11px;color:var(--faint)}
+.plannow{display:block;margin-top:3px;font:11px/16px var(--mono);color:var(--faint);font-feature-settings:"tnum"}
+.plannow .what{display:block;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Every step is a place to look and to click: the whole row, a little wider than its words. */
+.planside ol{margin-inline:-8px}
+.planside .planrow{position:relative;padding-inline:8px}
+.planside .planrow::before,.plantop::before{content:"";position:absolute;inset:0;border-radius:7px;background:var(--hover);opacity:0;transition:opacity 140ms var(--out)}
+.planside .planrow.looked::before{opacity:1}
+.planside .planrow>*,.plantop>*{position:relative}
+.planside button.plantext{position:static;display:block}
+button.plantext::after{content:"";position:absolute;inset:0;border-radius:7px}
+button.plantext[aria-disabled]{cursor:default}
+button.plantext:focus-visible,.planall:focus-visible{outline:0}
+button.plantext:focus-visible::after,.planall:focus-visible::after{outline:2px solid var(--focus);outline-offset:-2px}
+.plantop{position:relative;margin:-6px -8px 4px;padding:6px 8px 1px}
+.panel .plantop h2{margin-bottom:8px}
+.planall{flex:1;display:flex;align-items:baseline;justify-content:space-between;font-weight:inherit}
+.planall::after{content:"";position:absolute;inset:-6px -8px;border-radius:7px}
+.plantop .planbar{margin-bottom:6px}
+
+/* What went into a step, or into the whole plan, beside the panel. */
+.stepcard{position:fixed;left:0;top:0;z-index:30;width:320px;max-width:calc(100vw - 16px);border-radius:12px;background:var(--sheet);color:var(--dim);font-size:12px;line-height:17px;box-shadow:0 0 0 1px var(--line2),0 16px 40px rgb(0 0 0/calc(.4*var(--shade)));overflow:clip;animation:peekin 180ms var(--out) both}
+.stepcard.glides{transition:translate 260ms cubic-bezier(.3,1,.4,1)}
+@keyframes peekin{from{opacity:0;transform:translateX(6px)}}
+.peekbody{padding:12px 14px;animation:peekfade 200ms var(--out) both}
+@keyframes peekfade{from{opacity:0}}
+.peekhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.peekhead b{font:600 21px/28px var(--title,var(--sans));letter-spacing:-.01em;color:var(--ink);font-feature-settings:"pnum"}
+.peeknote{color:var(--faint);text-wrap:pretty}
+.peeknote+.peeknote{margin-top:2px}
+.peeklanes{margin-top:12px;display:flex;flex-direction:column;gap:5px}
+.lane{display:grid;grid-template-columns:minmax(0,1fr) 128px 62px;align-items:center;gap:8px}
+.lane>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane b{font-weight:500;color:var(--ink);text-align:right;white-space:nowrap;font-size:11.5px}
+/* Thinking has no edges of its own, so its cells stand back a little behind the work. */
+.lane .cells{display:grid;grid-template-columns:repeat(26,3px);gap:2px}
+.lane .cells i{height:11px;border-radius:1px;background:var(--cell)}
+.lane .cells i.on{background:color-mix(in srgb,var(--ink) calc(26% + var(--v)*74%),transparent);animation:cellin 320ms var(--out) both;animation-delay:calc(var(--i)*9ms)}
+[data-lane=think] .cells i.on{background:color-mix(in srgb,var(--ink) calc(18% + var(--v)*40%),transparent)}
+[data-lane=wait] .cells i.on{background:color-mix(in srgb,var(--warn) calc(35% + var(--v)*65%),transparent)}
+@keyframes cellin{from{opacity:0;transform:scaleY(.2)}}
+.lane .cells.going i.on:last-child{animation:planbreathe 1.6s ease-in-out infinite}
+.lane[data-lane=ends]{margin-top:-2px;font:11px/14px var(--mono);color:var(--faint)}
+.lane[data-lane=ends]>span:last-child{grid-column:2;display:flex;justify-content:space-between;white-space:nowrap}
+.peekspan{margin-top:8px;display:flex;align-items:center;gap:8px;font:11px/14px var(--mono);color:var(--faint)}
+.peekspan i{flex:1;height:1px;background:var(--line2)}
+.peekfacts{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.peekfacts p{color:var(--dim);text-wrap:pretty}
+.peekfacts .bad{color:var(--bad)}
+.peekfacts dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 16px}
+.peekfacts p+dl:not(:empty){margin-top:6px}
+.peekfacts dt{color:var(--faint)}
+.peekfacts dd{display:flex;justify-content:flex-end;gap:8px;min-width:0;text-align:right;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peekfacts dd code{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.peekfacts dd em{flex:none;font-style:normal}
+.peekwho{margin-top:10px;display:flex;align-items:center;gap:6px;color:var(--dim)}
+.peekwho>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.peekwho .hint{margin-left:auto;flex:none;color:var(--faint)}
+/* Each step of the plan with a bar as long as the time it took. */
+.peekbars{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.peekbars li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;column-gap:6px;align-items:baseline}
+.peekbars .n{font:11px var(--mono);color:var(--faint)}
+.peekbars .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peekbars .v{color:var(--ink);font-weight:500;font-size:11.5px;white-space:nowrap}
+.peekbars li:not(.done,.on) .t{color:var(--faint)}
+.peekbars i{grid-column:2/-1;height:4px;margin-top:3px;border-radius:0 2px 2px 0;background:var(--cell);position:relative;overflow:clip}
+.peekbars i::after{content:"";position:absolute;inset:0;width:calc(var(--w)*100%);min-width:calc(min(1,var(--w)*1000)*3px);border-radius:0 2px 2px 0;background:var(--ink);transform-origin:left;animation:barin 420ms var(--out) both;animation-delay:calc(var(--i)*24ms)}
+.peekbars li.on i::after{opacity:.6}
+@keyframes barin{from{transform:scaleX(0)}}
+
+/* The chat's live line with a plan: the step it is on, then what is happening this moment. */
+.workpair{position:relative;margin-top:6px;overflow:clip}
+.workstep{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:12.5px;line-height:18px;color:var(--dim);animation:planin 600ms var(--out) both}
+.workstep .n{flex:none;font:11px var(--mono);color:var(--faint);font-feature-settings:"tnum"}
+.workstep .t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workpair .workline{margin-top:0}
+.workpair .workstep+.workline{margin-top:2px}
+/* The turn has ended: the working line fades where it stands before the outcome takes its place. */
+.workpair.leaving{animation:fadeout 200ms var(--out) both}
+/* What the line says changes in place: the new words fade in where the old ones were. */
+.workline .shimmer{animation:shimmer 1.8s linear infinite,fadein 220ms var(--out) both}
+.workline :is(code,q){animation:fadein 220ms var(--out) both}
+/* Blocks that form while an answer is written arrive the way everything else does. */
+.ev.live .rich>:is(pre,h4,ul,ol):last-child{animation:fadein 240ms var(--out) both}
+.ev.settled :is(.plan,.workstep){animation:none}
+.ev.settled .plan *{animation:none!important;transition:none!important}
+.shellnote.lowplan{display:inline-flex;align-items:center;gap:6px;color:var(--dim)}
+.shellnote.lowplan::before{content:"";width:5px;height:5px;border-radius:1.5px;background:currentColor;opacity:.7}
+.npoints{list-style:none;margin:2px 0 4px;padding:0;display:flex;flex-direction:column;gap:9px}
+.npoints li{display:flex;gap:10px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.npoints svg{flex:none;width:14px;height:14px;margin-top:2px;color:var(--focus,var(--ink));opacity:.85}
+.nfoot{font-size:12px;color:var(--faint)}
+
+/* A message that only set the plan: one line, the plan itself is in the panel. */
+.turn.planned .who{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.turn.planned .planline{color:var(--dim);font-size:13.5px}
+
+/* A room that stopped because nobody could take over: a card that says why and what helps. */
+.stopcard{align-items:start}
+.stopped{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--bad) 7%,var(--well));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bad) 35%,transparent);font-size:13.5px;line-height:1.5}
+.stopped.limit{background:color-mix(in srgb,var(--warn) 8%,var(--well));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 40%,transparent)}
+.stopped b{font-weight:600;color:var(--ink)}
+.stopped span{color:var(--dim)}
+.stopped :is(.reportbtn,.btn){align-self:flex-start;margin:4px 0 0}
+/* An error under a turn reads as a labelled strip, not loose red words. */
+.err:not(.soft){display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--bad) 7%,transparent);box-shadow:inset 3px 0 0 var(--bad);font-size:13px}
+.err:not(.soft) .reportbtn{margin-left:auto}
+/* A command waiting for a yes stands out as the thing to answer. */
+.term.asking{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 55%,transparent),0 0 0 3px color-mix(in srgb,var(--warn) 12%,transparent)}

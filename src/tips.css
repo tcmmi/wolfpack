@@ -1,0 +1,9 @@
+/* The app's own hint for anything with a title (lib/tips.ts): a small sheet like the menus,
+   never the system's grey tooltip. It may wrap, keeps line breaks, and stays inside the window. */
+.tip{position:fixed;z-index:1000;max-width:min(320px,calc(100vw - 16px));padding:5px 9px;border-radius:7px;background:var(--sheet);color:var(--ink);font-size:12px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere;box-shadow:0 0 0 1px var(--line2),0 8px 24px rgb(0 0 0/calc(.32*var(--shade)));pointer-events:auto;animation:tipin 120ms var(--out) both}
+.tip[hidden]{display:none}
+.tip[data-side=above]{--tip-from:3px}
+@keyframes tipin{from{opacity:0;transform:translateY(var(--tip-from,-3px))}}
+:root[data-still] .tip{animation:none}
+@media (prefers-reduced-motion:reduce){.tip{animation:none}}
+@media (forced-colors:active){.tip{border:1px solid CanvasText;box-shadow:none}}

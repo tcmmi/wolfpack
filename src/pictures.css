@@ -1,0 +1,136 @@
+/*
+  Pictures: what a person sent, what an agent made, showed or looked at, and the light table they
+  open on. The app is ink on ground, so a picture is the one thing in a room with colour of its
+  own: whole, in its own proportions, with nothing lying on it.
+  --ar is its shape and --w its width in pixels, both set by ui/Pictures.tsx.
+*/
+.pic{position:relative;display:block;flex:none;padding:0;border-radius:10px;overflow:hidden;background:var(--well);cursor:zoom-in;aspect-ratio:var(--ar);isolation:isolate}
+/* The hairline lies over the picture: under it, a dark screenshot had no edge at night. */
+.pic::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line2);pointer-events:none;transition:box-shadow 140ms var(--out)}
+@media (hover:hover){.pic:not(.gone):hover::after{box-shadow:inset 0 0 0 1px var(--dim)}}
+.pic:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:10px}
+.pic img{display:block;width:100%;height:100%;object-fit:contain;animation:fadein 240ms var(--out) both}
+.ev.settled .pic img{animation:none}
+/* A whole page shows its top and runs out at the foot, which says there is more to open. */
+.pic.long img{object-fit:cover;object-position:top;-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
+/* A see-through drawing in the tone of the ground it stands on gets a plate of the other one. */
+:root:not([data-theme=light]) :is(.pic,.lit,.frames .frame)[data-tone=dark]{background:#e4e1d8}
+[data-theme=light] :is(.pic,.lit,.frames .frame)[data-tone=light]{background:#1b1a18}
+.picwait{position:absolute;inset:0;--pitch:8px}
+.picwait .dots{position:absolute;inset:0;background-image:radial-gradient(circle at center,var(--ink) .9px,transparent 1.25px);background-size:var(--pitch) var(--pitch);background-position:center;opacity:.09}
+.picwait .dots.lit{opacity:.5;-webkit-mask-image:linear-gradient(100deg,transparent 34%,#000 50%,transparent 66%);mask-image:linear-gradient(100deg,transparent 34%,#000 50%,transparent 66%);-webkit-mask-size:220% 100%;mask-size:220% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:dotpass 2.2s cubic-bezier(.45,0,.55,1) infinite alternate}
+.pic.gone{cursor:default;background:none}
+.pic.gone::after{box-shadow:none;border:1px dashed var(--line2)}
+.picgone{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 12px;text-align:center;color:var(--faint)}
+.picgone svg{flex:none;margin-bottom:4px}
+.picgone b{max-width:100%;font-size:12px;font-weight:500;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.picgone small{font-size:11.5px}
+
+/* In an answer: one picture at its own size, up to the measure of the text. Several share rows,
+   each as wide as its shape asks for, so every row has one height. */
+.pics{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}
+.pics>.pic{--tall:460px;width:min(100%,620px,var(--tall)*var(--ar),max(var(--w)*1px,64px))}
+.pics.many>.pic{flex:var(--ar) 1 calc(var(--ar)*190px);width:auto;min-width:0;max-width:calc(var(--ar)*340px)}
+.pic.inline{display:inline-block;vertical-align:middle;margin:4px 0;width:min(100%,280px,200px*var(--ar),max(var(--w)*1px,24px));border-radius:8px}
+.rich :is(td,li) .pic.inline{display:block}
+.rich li .pic.inline{margin-top:6px}
+.picture{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.picture figcaption{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:620px;font-size:12.5px;line-height:1.45;color:var(--dim)}
+.picture figcaption span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;user-select:text}
+.picture figcaption button{max-width:100%;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color 140ms var(--out)}
+@media (hover:hover){.picture figcaption button:hover{color:var(--ink)}}
+/* A picture that was just drawn opens over the field of dots it was developed on. */
+.picture .pic.here img{animation:reveal 700ms cubic-bezier(.22,1,.36,1) both}
+.ev.settled .picture .pic img{animation:none}
+
+/* What a turn looked at while it worked: smaller, in one row, under the line that sums it up. */
+.actshots{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}
+.actshots .pic{height:100px;aspect-ratio:auto;width:calc(clamp(.46,var(--ar),2)*100px);border-radius:8px}
+.actshots.sole .pic{height:auto;aspect-ratio:var(--ar);width:min(100%,280px,180px*var(--ar),max(var(--w)*1px,64px))}
+.actshots .pic img{object-fit:cover;object-position:top}
+.actmore{height:100px;min-width:52px;flex:none;padding:0 12px;border-radius:8px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--line2);color:var(--dim);font:11.5px var(--mono);text-align:center;transition:color 140ms var(--out),box-shadow 140ms var(--out)}
+@media (hover:hover){.actmore:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--dim)}}
+
+/* Sent with a message: above its words and free of the bubble, against the same edge. */
+.sent{display:flex;flex-direction:column;align-items:flex-end;gap:6px;width:100%;max-width:600px}
+.mine>.sent+.bubble{margin-top:2px}
+.sentpics{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;width:100%}
+.sentpics>.pic{width:min(100%,400px,320px*var(--ar),max(var(--w)*1px,64px));border-radius:14px}
+.sentpics>.pic:last-child{border-bottom-right-radius:4px}
+.sentpics.many>.pic{height:148px;aspect-ratio:auto;width:calc(clamp(.46,var(--ar),2)*148px);border-radius:10px}
+.sentpics.many>.pic img{object-fit:cover}
+.mine.queued .sent{opacity:.55}
+.mine.queued .sentpics>.pic{height:96px;aspect-ratio:auto;width:calc(clamp(.46,var(--ar),2)*96px);border-radius:10px}
+.docs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:100%}
+.doc{position:relative;display:flex;flex-direction:column;justify-content:center;gap:1px;height:46px;max-width:240px;min-width:0;padding:0 14px;border-radius:10px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow 140ms var(--out)}
+.doc b{font-size:12.5px;font-weight:500;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc small{font:11px/14px var(--mono);text-transform:uppercase;color:var(--faint)}
+@media (hover:hover){button.doc:hover{box-shadow:inset 0 0 0 1px var(--faint)}}
+
+/* Waiting in the message box, at one height. Past two rows they scroll, with the top of the next
+   one showing that there is more. */
+.attached{display:flex;flex-wrap:wrap;gap:8px;max-height:174px;padding:12px 12px 2px;overflow-y:auto;overscroll-behavior:contain}
+/* A short window keeps one row, so what is attached never pushes the conversation out of it. */
+@media (max-height:780px){.attached{max-height:102px}}
+.held{position:relative;flex:none;animation:pop 200ms var(--out) both}
+.held .pic{height:64px;aspect-ratio:auto;width:calc(clamp(.75,var(--ar),1.8)*64px)}
+.held .pic img{object-fit:cover}
+.held .picgone small,.held .picgone svg{display:none}
+.attached .doc{height:64px;max-width:200px;padding-right:34px;background:var(--hover);animation:pop 200ms var(--out) both}
+.drop{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2);color:var(--ink);opacity:0;transition:opacity 120ms var(--out)}
+/* The mark is small; what can be pressed reaches past it. */
+.drop::before{content:"";position:absolute;inset:-5px}
+.drop svg{width:11px;height:11px}
+:is(.held,.doc):hover .drop,.drop:focus-visible{opacity:1}
+.doc .drop{background:none;box-shadow:none;color:var(--faint);opacity:1}
+@media (hover:hover){.doc .drop:hover{color:var(--ink)}}
+@media (hover:none){.drop{opacity:1}}
+
+/* A path in a message that leads somewhere. */
+.fileref{display:inline;color:color-mix(in oklab,var(--link) 86%,var(--ink));text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;user-select:text;transition:text-decoration-color 140ms var(--out)}
+.fileref.path{text-decoration:none}
+.fileref.path code{transition:box-shadow 140ms var(--out)}
+@media (hover:hover){.fileref:hover{text-decoration-color:var(--link)}.fileref.path:hover code{box-shadow:inset 0 0 0 1px var(--faint)}}
+
+/* The light table. The ground closes over the window and one picture is lit on it. */
+.scrim.viewer{z-index:48;padding:0;background:var(--ground);animation-duration:160ms}
+.viewbox{flex:1;min-width:0;display:flex;flex-direction:column}
+.viewhead{position:relative;z-index:1;flex:none;display:flex;align-items:center;gap:4px;height:52px;padding:0 12px 0 24px;border-bottom:1px solid var(--line)}
+html[data-platform=win32] .viewhead{padding-right:calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px)}
+html[data-platform=darwin] .viewhead{padding-left:88px}
+.viewhead b{min-width:0;font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewhead .spacer{min-width:12px}
+.viewhead .divide{flex:none;width:1px;height:16px;margin:0 4px;background:var(--line2)}
+.viewhead .iconbtn:disabled{opacity:.3}
+.viewhead .ghostbtn{flex:none}
+.viewhead .shut{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.facts{flex:none;margin-left:8px;font:11.5px var(--mono);color:var(--faint);white-space:nowrap}
+.viewmid{position:relative;flex:1;min-height:0}
+.stage{height:100%;overflow:auto;scrollbar-width:none;cursor:default;touch-action:none}
+.stage::-webkit-scrollbar{width:0;height:0}
+.spread{display:grid;place-items:center;width:max-content;height:max-content;min-width:100%;min-height:100%}
+.lit{display:block;max-width:none;cursor:zoom-in;user-select:none}
+.stage.over .spread{padding:32px}
+.stage.over .lit{cursor:grab}
+.stage.over:active .lit{cursor:grabbing}
+.gonecard{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:min(520px,80vw);text-align:center;font-size:13px;color:var(--dim)}
+.gonecard b{font-weight:500;color:var(--ink)}
+.gonecard span{font:11.5px var(--mono);overflow-wrap:anywhere;user-select:text}
+.viewstep{position:absolute;top:50%;display:grid;place-items:center;width:48px;height:72px;margin-top:-36px;border-radius:8px;color:var(--ink);background:var(--well);box-shadow:0 0 0 1px var(--faint);transition:color 140ms var(--out),background-color 140ms var(--out)}
+.viewstep svg{width:22px;height:22px}
+.viewstep.back{left:16px}
+.viewstep.on{right:16px}
+@media (hover:hover){.viewstep:hover{color:var(--ground);background:var(--ink)}}
+.viewstep:active{scale:.96}
+.film{position:relative;flex:none;display:flex;align-items:center;justify-content:center;height:80px;padding:0 88px;border-top:1px solid var(--line)}
+.film .facts{position:absolute;left:24px;margin:0}
+.frames{display:flex;gap:6px;max-width:100%;padding:4px;overflow-x:auto;scrollbar-width:none}
+.frames::-webkit-scrollbar{height:0}
+.frames .frame{position:relative;flex:none;height:48px;width:calc(var(--ar)*48px);border-radius:6px;overflow:hidden;background:var(--well);opacity:.5;transition:opacity 140ms var(--out)}
+.frames .frame img{display:block;width:100%;height:100%;object-fit:cover}
+@media (hover:hover){.frames .frame:hover{opacity:1}}
+.frames .frame.on{opacity:1;box-shadow:0 0 0 2px var(--ground),0 0 0 3px var(--ink)}
+@media (max-width:640px){.viewhead{padding-left:16px}.viewhead .ghostbtn span,.viewhead .facts{display:none}.film{padding:0 16px}.film .facts{display:none}.viewstep{display:none}}
+
+/* Square look: the same pictures with its smaller corners. */
+[data-look=neyra] :is(.pic,.doc,.actmore,.sentpics>.pic,.frames .frame){border-radius:4px}

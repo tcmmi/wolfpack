@@ -1,0 +1,20 @@
+/* First paint. The theme engine applies the selected palette before the workspace appears. */
+:root{
+  --ground:#0c0d10;--sheet:#111216;--well:#1a1b20;--ink:#ececf1;
+  --dim:#c3c4cb;--faint:#9d9ea8;--line:#ffffff1c;--line2:#ffffff30;--control:color-mix(in srgb,var(--ink) 38%,transparent);--cell:#ffffff24;--hover:#ffffff0d;
+  --bad:#ff8c86;--warn:#ffd071;--okay:#70deb7;
+  --out:cubic-bezier(.23,1,.32,1);--move:cubic-bezier(.77,0,.175,1);
+  --sans:system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --col:704px;
+  /* How strong a drop shadow is: full on a dark ground, a third by day, where black reads as dirt. */
+  --shade:1;
+  color-scheme:dark;
+}
+[data-theme=light]{
+  --ground:#e9eef6;--sheet:#f5f7fb;--well:#ffffff;--ink:#15263e;
+  --dim:#394d68;--faint:#52647c;--line:#1e385521;--line2:#1e385537;--control:color-mix(in srgb,var(--ink) 52%,transparent);--cell:#1e385527;--hover:#1e38550e;
+  --bad:#b12929;--warn:#805100;--okay:#077052;--shade:.36;color-scheme:light;
+}
+/* Windows has no Helvetica and quietly swaps in Arial. Its own face is drawn for screens at these
+   sizes, so the app wears that there. */
+html[data-platform=win32]{--sans:"Segoe UI Variable Text","Segoe UI",sans-serif;--title:"Segoe UI Variable Display","Segoe UI",sans-serif}

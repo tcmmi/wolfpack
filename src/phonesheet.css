@@ -1,0 +1,137 @@
+/*
+  Wolfpack on a phone, as the desktop shows it: the sheet with the code, the card that asks, the
+  phones in Settings and the button in the sidebar. Same system as the rest: 4 px steps, hairlines
+  before boxes. The code is the one loud thing, and everything around it stays quiet for it.
+*/
+
+/* The sheet */
+.scrim.center.phonescrim{z-index:49}
+.sheetcard.phonesheet{position:relative;width:min(720px,calc(100vw - 48px));max-height:calc(100vh - 48px);gap:0;padding:28px}
+.sheetcard.phonesheet.off{width:min(448px,calc(100vw - 48px))}
+.sheetcard.phonesheet.paired{width:min(552px,calc(100vw - 48px))}
+.paired .phonetop{gap:16px}
+.paired .phonesay .phoneacts{flex-wrap:wrap}
+.phonesheet,.phoneask{overflow-wrap:anywhere}
+.phoneclose{position:absolute;top:12px;right:12px}
+.sheetcard.phonesheet h2{font-family:var(--title,var(--sans));font-size:19px;font-weight:600;letter-spacing:-.015em;line-height:1.3;padding-right:24px}
+/* The title's letters start level with the top of the code, not its line. */
+.phonesay h2{margin-top:-3px}
+.phoneoff{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.phoneoff>p{font-size:14px;line-height:1.5;color:var(--dim)}
+.phoneoff>p.phonefine{max-width:none;margin:0;font-size:12.5px;color:var(--faint)}
+.phoneoff .phoneacts{align-self:stretch;margin-top:8px}
+.phoneacts{display:flex;justify-content:flex-end;gap:8px}
+.phonebad,.setting span.phonebad{color:var(--bad)}
+
+.phonetop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px}
+/* The plate the code stands on is white in both looks, and the code on it near black: a camera
+   reads that best, and a code that changed with the theme would be one more thing to get wrong.
+   These two are the only colours here that are not the theme's. */
+.phoneplate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:none;padding:24px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);text-align:center}
+.phoneplate.scan{padding:0;overflow:clip;background:#fff;box-shadow:0 0 0 1px var(--line)}
+.phonecode{display:block;flex:none;max-width:100%;max-height:100%}
+.phonecode rect{fill:#fff}
+.phonecode path{fill:#0c0d10}
+.phoneplate b{font-size:13.5px;font-weight:500;line-height:1.4}
+.phoneplate span{font-size:12.5px;line-height:1.45;color:var(--dim)}
+.phoneplate.bad b{color:var(--bad)}
+.phoneplate .linkbtn{margin-top:2px}
+.phoneplate .btn{margin-top:10px}
+.phoneplate .loader{color:var(--faint)}
+.phoneplate .loader+b{margin-top:10px}
+.phonetick{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--okay);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--okay) 45%,transparent)}
+.phonetick svg{width:24px;height:24px}
+
+.phonesay{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.phonelead{margin-top:8px;max-width:42ch;font-size:14px;line-height:1.5;color:var(--dim)}
+.phonelead b{font-weight:500;color:var(--ink)}
+.phonesay .seg{margin-top:20px}
+/* What ends the sheet stands at its foot, level with the foot of the plate, as the address does. */
+.phonesay .phoneacts{align-self:stretch;margin-top:auto;padding-top:20px}
+.phonefine{margin-top:14px;max-width:46ch;font-size:12.5px;line-height:1.5;color:var(--faint)}
+.phonecheck b{font-weight:600;color:var(--dim)}
+.phonehelp{margin-top:10px;max-width:46ch;font-size:12.5px;line-height:1.5;color:var(--dim)}
+.phonehelp.bad{color:var(--bad)}
+/* The address stands at the foot of the text, level with the foot of the code. */
+.phoneat{margin-top:auto;padding-top:16px;font:12px var(--mono);color:var(--faint);user-select:text}
+
+/* The phones, in the sheet and in Settings */
+.phones{display:flex;flex-direction:column;min-width:0}
+.phones h3{font-size:12px;font-weight:500;line-height:1.5;color:var(--faint)}
+.phones ul{list-style:none;display:flex;flex-direction:column}
+.phonesheet .phones{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+/* More than three show that there are more, and scroll in their own place under the code. */
+.phonesheet .phones ul{max-height:150px;overflow:auto}
+.setting.col>.phones h3{font-size:14px;color:var(--ink)}
+.phonerow{display:flex;align-items:center;gap:4px;min-height:44px}
+.phonerow>.grow{display:flex;flex-direction:column;min-width:0;margin-right:8px}
+.phonerow>.grow>b{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phonerow>.grow>span{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phonename{width:min(280px,100%);height:24px;margin:-2px 0 -2px -8px;padding:0 8px;border-radius:6px;font-size:13.5px;font-weight:500;box-shadow:inset 0 0 0 1px var(--line2)}
+.phonename:focus-visible{box-shadow:inset 0 0 0 1px var(--focus)}
+.phoneseen{display:inline-flex;align-items:center;gap:6px;flex:none;margin-right:8px;font-size:12px;color:var(--faint);white-space:nowrap}
+.phoneseen.here{color:var(--ink)}
+.phoneseen i{width:6px;height:6px;border-radius:1.5px;background:var(--okay)}
+.setting.col>.phones{margin-bottom:-8px}
+
+.phonefoot{display:flex;align-items:center;gap:16px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.phonesheet .phones+.phonefoot{margin-top:8px}
+.phonefoot p{flex:1;font-size:12.5px;line-height:1.5;color:var(--faint)}
+
+/* One column where the window is narrow, the code first. */
+@media (max-width:719px){
+  .sheetcard.phonesheet{padding:20px}
+  .phonetop{grid-template-columns:minmax(0,1fr);justify-items:center;gap:16px}
+  .phonesay{align-items:center;text-align:center}
+  .sheetcard.phonesheet .phonesay h2{padding-right:0}
+  .phoneat{padding-top:12px}
+}
+
+/* The card that asks */
+/* Whatever is open goes further back than under a sheet: this is the one thing to look at now. */
+.scrim.center.phoneaskscrim{z-index:70;background:rgba(0,0,0,.62)}
+[data-theme=light] .scrim.center.phoneaskscrim{background:rgba(14,14,13,.4)}
+.phoneask{display:flex;flex-direction:column;width:min(400px,calc(100vw - 48px));max-height:calc(100vh - 48px);overflow:auto;padding:24px;border-radius:14px;background:var(--sheet);box-shadow:inset 0 0 0 1px var(--line2),0 30px 80px -10px rgb(0 0 0/calc(.6*var(--shade)));animation:menu 260ms var(--out) both}
+.phoneask:focus{outline:0}
+.phoneask h2 svg{width:20px;height:20px;color:var(--warn)}
+.phoneask h2{display:flex;align-items:center;gap:8px;font-family:var(--title,var(--sans));font-size:19px;font-weight:600;letter-spacing:-.015em;line-height:1.3}
+.phonewho{display:flex;flex-wrap:wrap;gap:0 8px;margin-top:4px;font-size:13.5px;line-height:1.5;color:var(--dim)}
+.phonewho b{font-weight:500;color:var(--ink)}
+.phonedigits{display:flex;justify-content:center;gap:.32em;margin:20px 0 16px;padding:20px 0;border-block:1px solid var(--line);font:500 44px/1 var(--mono);color:var(--ink);user-select:text}
+.phonesame{font-size:13px;line-height:1.5;color:var(--dim)}
+.phonesame+.phonesame{margin-top:8px}
+.phoneask .phonebad{margin-top:8px;font-size:12.5px}
+.phoneask .phoneacts{margin-top:20px}
+.phoneask .phoneacts .btn{min-width:88px}
+.phoneask .phoneacts .btn[aria-disabled=true]{cursor:default}
+.phonewho b{min-width:0}
+.phonesheet .phones ul:focus-visible{outline-offset:-2px}
+@media (max-width:560px){
+  .phonefoot,.phonerow{flex-wrap:wrap}
+  .phonerow{padding:4px 0}
+  .phonerow>.grow{flex:1 1 36%}
+  #set-phone .setting{flex-wrap:wrap;gap:12px}
+  #set-phone .setting>.grow{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+  #set-phone .select{max-width:100%}
+}
+@media (max-width:1100px){#set-phone{scroll-margin-top:56px}}
+@media (max-width:640px){#set-phone{scroll-margin-top:92px}}
+/* In a low window the card gives up air before it gives up its buttons. */
+@media (max-height:419px){
+  .phoneask{padding:16px 20px}
+  .phoneask h2{font-size:17px}
+  .phonedigits{margin:10px 0;padding:10px 0;font-size:32px}
+  .phoneask .phoneacts{margin-top:12px}
+}
+[data-look=neyra] :is(.phoneask,.phoneplate,.phonename){border-radius:2px}
+
+/* Settings: the second way, under the first */
+.setsub{margin-top:8px;font-size:12.5px;font-weight:500;color:var(--dim)}
+
+/* The button at the foot of the sidebar, inside the Settings row, as a room's actions are in its */
+.sbwith{position:relative;display:flex;flex-direction:column;gap:var(--nav-gap)}
+.sidebar .sbphone{position:absolute;top:50%;right:2px;display:grid;place-items:center;width:28px;height:28px;margin-top:-14px;color:var(--nav-low)}
+.sbphone i{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--nav-green);box-shadow:0 0 0 2px var(--rail)}
+[data-nav=compact] .sidebar .sbphone{position:relative;top:auto;right:auto;width:100%;height:var(--row);margin:0}
+[data-nav=compact] .sidebar .sbphone svg{width:18px;height:18px}
+[data-nav=compact] .sbphone i{top:5px;right:13px}

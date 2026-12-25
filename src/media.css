@@ -1,0 +1,90 @@
+/*
+  What plays and what turns: videos, moving pictures and 3D models, on one card (ui/Player.tsx,
+  ui/Model.tsx). As with any picture in a room nothing lies on it: its controls stand on a line
+  under it. --ar is its shape, --w and --h its size in pixels.
+*/
+.reel{--wide:620px;--tall:460px;position:relative;flex:none;min-width:0;width:min(100%,max(300px,min(var(--wide),var(--tall)*var(--ar),var(--w)*1px)));border-radius:10px;overflow:hidden;background:var(--sheet);isolation:isolate}
+.reel::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line2);pointer-events:none}
+/* An upright video keeps room for its controls, and a small picture is never blown up. */
+.reelview{position:relative;aspect-ratio:max(var(--ar),.56);max-height:max(var(--h)*1px,72px);width:100%;background-color:var(--well);cursor:pointer}
+.reelview :is(img,video,canvas){position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:scale-down}
+/* The still stays behind until the first frame is there, so starting never blinks. */
+.reelview video{opacity:0}
+.reelview video.shown{opacity:1}
+/* One that is gone or does not open takes a line, not the place of a picture. */
+.reel.off{display:flex;align-items:center;gap:12px;width:min(100%,520px);padding:12px 14px;background:none;color:var(--faint)}
+.reel.off::after{box-shadow:none;border:1px dashed var(--line2)}
+.reel.off>:is(svg,button){flex:none}
+.reel.off :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis}
+.reel.off b{font-size:12.5px;font-weight:500;color:var(--dim);white-space:nowrap}
+.reel.off small{font-size:12px;text-wrap:pretty}
+.sentpics{--wide:400px;--tall:320px}
+.sentpics>.reel{--wide:inherit;--tall:inherit;border-radius:14px 14px 4px 14px}
+.sentpics>.reel.off{width:min(100%,400px)}
+
+/* The line under it. */
+.deck{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px;border-top:1px solid var(--line);background:var(--sheet)}
+.deck .iconbtn{flex:none}
+.deck>.decktime:last-child{margin-right:6px}
+.deckname{min-width:0;font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.decktime{flex:none;font:11.5px var(--mono);color:var(--dim);white-space:nowrap}
+/* A number that is counting keeps its width, so nothing beside it moves. */
+.decktime.count{min-width:3ch;text-align:right}
+.decktime.fine{min-width:7ch;text-align:right}
+
+/* A line to be dragged along: thin to look at, tall to hit. */
+.scrub{--at:0;--tip:0;position:relative;flex:1;min-width:48px;height:28px;margin:0 4px;cursor:pointer;touch-action:none}
+.scrub::before,.scrubbed{content:"";position:absolute;top:50%;left:0;width:100%;height:3px;margin-top:-1.5px;border-radius:2px}
+.scrub::before{background:var(--cell)}
+.scrubbed{background:var(--ink);transform:scaleX(var(--at));transform-origin:0 50%}
+.scrubknob{position:absolute;top:50%;left:calc(var(--at)*100%);width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--sheet);transform:scale(0);transition:transform 140ms var(--out)}
+.scrub:is(:focus-visible,:active) .scrubknob{transform:none}
+.scrub:focus-visible{outline-offset:-2px}
+.scrubtip{position:absolute;bottom:calc(100% - 2px);left:calc(var(--tip)*100%);padding:3px 7px;border-radius:5px;background:var(--ink);color:var(--ground);font:11px var(--mono);white-space:nowrap;pointer-events:none;opacity:0;transform:translateX(-50%);transition:opacity 120ms var(--out)}
+.scrub:active .scrubtip{opacity:1}
+@media (hover:hover){.scrub:hover .scrubknob{transform:none}.scrub:hover .scrubtip{opacity:1}}
+
+/* A model stands on a table that is lighter where the light falls, so its edge is seen all round. */
+:is(.modelview,.shapeview),:is(.pic,.frame):has(>.sortmark){background-color:var(--well);background-image:radial-gradient(ellipse 70% 62% at 50% 46%,color-mix(in oklab,var(--ink) 11%,transparent),transparent)}
+[data-theme=light] :is(.modelview,.shapeview),[data-theme=light] :is(.pic,.frame):has(>.sortmark){background-color:color-mix(in oklab,var(--ink) 15%,var(--well));background-image:radial-gradient(ellipse 72% 66% at 50% 46%,color-mix(in oklab,var(--ink) 3%,var(--well)),transparent)}
+.modelview{position:absolute;inset:0;cursor:grab}
+.modelview:active{cursor:grabbing}
+.modelview.live img{visibility:hidden}
+
+/* In small, what is no picture says what it is. */
+.sortmark{position:absolute;left:6px;bottom:6px;display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 5px;border-radius:5px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2);color:var(--ink);font:11px var(--mono)}
+.sortmark svg{width:12px;height:12px}
+.frame .sortmark{left:3px;bottom:3px;height:16px;padding:0 3px;gap:0;font-size:0}
+
+/* On the light table, with all of its controls along the foot. */
+.litbox{position:relative;display:flex;flex-direction:column;height:100%;background:var(--ground)}
+.litbox>.stage{flex:1;height:auto;min-height:0}
+.litbox :is(video,canvas).lit{background:var(--well)}
+.litbox video.lit{cursor:pointer}
+.shapeview{position:relative;overflow:hidden;cursor:grab}
+.shapeview:active{cursor:grabbing}
+.shapeview>canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.shapeview>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.shapeview>.gonecard{position:absolute;inset:0;margin:auto;height:max-content;cursor:default}
+.deck.wide{flex:none;gap:6px;height:48px;padding:0 24px}
+.deck.wide .seg{flex:none;margin:0 4px}
+.deck.wide .cliplist{flex:none;max-width:200px;margin-left:8px;text-overflow:ellipsis}
+.deckhint{margin-right:8px;font-size:12px;color:var(--faint);white-space:nowrap}
+.loud{display:flex;align-items:center;flex:none}
+.loud .scrub{flex:none;width:72px}
+.litbox:fullscreen{background:#000}
+.litbox:fullscreen .deck{position:absolute;left:0;right:0;bottom:0;transition:opacity 200ms var(--out)}
+.litbox.idle:fullscreen{cursor:none}
+.litbox.idle:fullscreen .deck:not(:focus-within){opacity:0}
+/* What it is made of gives way before its name does. */
+.viewhead .facts{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:860px){.deckhint{display:none}}
+/* Too narrow for one line: where one is in it comes first and has a line of its own. */
+@media (max-width:760px){
+  .deck.wide{flex-wrap:wrap;justify-content:center;height:auto;padding:4px 12px 8px}
+  .deck.wide>.scrub{order:-1;flex:1 0 100%}
+}
+
+/* Square look: the same cards with its smaller corners. */
+[data-look=neyra] :is(.reel,.sentpics>.reel,.sortmark,.scrubtip){border-radius:4px}
+@media (forced-colors:active){.scrub::before{background:GrayText}.scrubbed,.scrubknob{background:Highlight}}

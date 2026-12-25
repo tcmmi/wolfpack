@@ -1,0 +1,256 @@
+/* A single drag strip leaves every page below it free to scroll. */
+:root{
+  --panel:var(--well);
+  --paper:var(--sheet);
+  --inset:color-mix(in srgb,var(--ink) 5%,var(--sheet));
+  --rail:#0a0b0d;
+  --ui-radius:8px;
+  --surface-radius:14px;
+  --shadow:0 6px 24px -8px rgb(0 0 0/calc(.45*var(--shade))),0 1px 3px rgb(0 0 0/calc(.14*var(--shade)));
+  --bar-height:max(54px,env(titlebar-area-height, 0px));
+}
+/* At night the top bar is the page itself under a hairline, so the work is one calm surface. */
+:root[data-theme=dark]{--panel:var(--sheet)}
+:root[data-theme=light]{--rail:color-mix(in oklab,var(--well) 80%,var(--sheet));--panel:color-mix(in srgb,white 62%,var(--well))}
+:root:not([data-theme=light])[data-palette]:not([data-palette=wolfpack]){
+  --rail:color-mix(in oklab,#0b0c0f 80%,var(--block));
+}
+:root[data-look=neyra]{--ui-radius:3px;--surface-radius:5px;--shadow:none}
+.app{
+  display:grid;height:100%;grid-template-columns:var(--nav-width) minmax(0,1fr);
+  grid-template-rows:var(--bar-height) minmax(0,1fr);
+}
+.app[data-nav=compact]{grid-template-columns:68px minmax(0,1fr)}
+.app:is([data-nav=hidden],[data-nav=drawer]){grid-template-columns:0 minmax(0,1fr)}
+.skip{
+  position:fixed;top:8px;left:8px;z-index:60;padding:8px 14px;background:var(--ink);
+  color:var(--sheet);border-radius:8px;-webkit-app-region:no-drag;
+}
+.skip:not(:focus){transform:translateY(-200%)}
+.sheet{
+  grid-column:2;grid-row:2;min-height:0;min-width:0;position:relative;
+  overflow:hidden;background:var(--paper);view-transition-name:sheet;
+}
+.sheet:focus{outline:none}
+.booting{display:flex;align-items:center;justify-content:center;gap:12px}
+.workspacebar{
+  grid-column:2;grid-row:1;display:flex;align-items:center;gap:2px;min-width:0;padding:0 16px;
+  background:var(--panel);box-shadow:inset 0 -1px var(--line);-webkit-app-region:drag;
+}
+.workspacebar :is(button,input,select),.sbbrand button{-webkit-app-region:no-drag}
+.workspacebar .iconbtn{position:relative;flex:none;width:32px;height:32px;color:var(--dim);border-radius:var(--ui-radius)}
+.workspacebar .iconbtn>svg{width:17px;height:17px}
+.workspacebar .iconbtn:disabled{color:var(--faint);opacity:.48;background:none}
+.workspacebar .iconbtn:is(:focus-visible,:hover):not(:disabled){background:var(--hover);color:var(--ink)}
+.workspacebar .where{
+  display:flex;align-items:center;font-size:14px;font-weight:600;white-space:nowrap;min-width:0;
+  overflow:hidden;gap:16px;margin-left:10px;
+}
+.workspacebar .where:before{content:"";height:16px;width:1px;background:var(--line2);flex:none}
+.workspacebar .availability{
+  display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12.5px;color:var(--dim);
+  min-height:30px;padding:0 10px;border-radius:var(--ui-radius);margin-right:12px;
+}
+.availability:hover{background:var(--hover)}
+.availability i{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.availability i.up{background:var(--okay)}
+html[data-platform=win32] .workspacebar{
+  padding-right:calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 10px);
+}
+html[data-platform=darwin] .sidebar{padding-top:36px}
+html[data-platform=darwin] .app:not([data-nav=wide]) .workspacebar{padding-left:88px}
+html[data-platform=darwin] .app[data-nav=compact] .sidebar{padding-top:44px}
+@media(max-height:560px){
+  :root{--bar-height:max(40px,env(titlebar-area-height, 0px))}
+}
+/* In a room the top bar carries its name, folder, menu and panel switch. */
+#room-tools{flex:1;min-width:0;display:flex;align-self:stretch;margin-left:10px}
+#room-tools:before{content:"";height:16px;width:1px;background:var(--line2);flex:none;align-self:center;margin-right:6px}
+.workspacebar .roomhead{flex:1;min-width:0;height:auto;padding:0;border:0;gap:6px}
+.workspacebar .roomhead h1{font-size:14px;font-weight:600;padding:5px 6px;border-radius:var(--ui-radius);cursor:text}
+.workspacebar .roomhead h1:hover{background:var(--hover)}
+.workspacebar .roomhead .titleedit{font-size:14px;font-weight:600;min-width:0;flex:0 1 420px}
+.workspacebar .roomhead .iconbtn{width:32px;height:32px}
+@media(max-width:700px){
+  .workspacebar{padding-left:8px;gap:0}
+  .workspacebar .availability{display:none}
+  .workspacebar .where{gap:10px;margin-left:6px}
+}
+@media(max-width:540px){
+  .workspacebar .iconbtn,.workspacebar .roomhead .iconbtn{width:28px;height:28px}
+  .workspacebar .roomhead{gap:2px}
+  .workspacebar .where{font-size:13px}
+}
+/* In a room the name gets the width before the theme and keyboard buttons do; the room's menu holds both. */
+@media(max-width:1099px){
+  .workspacebar:has(#room-tools) :is(.navmode,.navkeys){display:none}
+  .menu .item.midonly{display:flex}
+}
+@media(max-width:440px){
+  .workspacebar .where:before,.workspacebar .navforward,.workspacebar .navkeys{display:none}
+}
+@media(max-width:330px){.workspacebar .where{display:none}}
+
+/* Navigation follows the mode in tones of its own: dark at night, light by day (the owner's wish on
+   23 Dec). Its colours only ever come from these, so both modes stay whole. */
+.sidebar{
+  --nav-ink:#f1f1f4;--nav-dim:#c3c5cc;--nav-low:#a9abb4;--nav-line:#ffffff17;--nav-on:#ffffff0f;
+  --nav-hi:#fff;--nav-badge:#ffffff12;--nav-field:#ffffff0b;--nav-amber:var(--amber);--nav-red:#ff8c86;--nav-green:#70deb7;
+  --focus:#ffb586;--thumb:#ffffff30;--nav-gap:1px;--row:34px;--room-row:30px;
+  grid-column:1;grid-row:1/3;min-height:0;min-width:0;display:flex;flex-direction:column;
+  background:var(--rail);color:var(--nav-ink);padding:0 14px 12px;position:relative;
+  overflow-y:auto;overflow-x:hidden;color-scheme:dark;overscroll-behavior:contain;
+}
+:root[data-theme=light] .sidebar{
+  --nav-ink:var(--ink);--nav-dim:var(--dim);--nav-low:var(--dim);--nav-line:var(--line2);--nav-on:color-mix(in oklab,var(--ink) 7%,transparent);
+  --nav-hi:var(--ink);--nav-badge:color-mix(in oklab,var(--ink) 8%,transparent);--nav-field:color-mix(in oklab,var(--ink) 3%,transparent);
+  --nav-amber:#8a5d00;--nav-red:#b3261e;--nav-green:#167a55;--focus:inherit;--thumb:color-mix(in oklab,var(--ink) 24%,transparent);
+  color-scheme:light;box-shadow:inset -1px 0 var(--line);
+}
+.sidebar:focus{outline:0}
+.sidebar :focus-visible{outline-offset:-2px;outline-color:var(--focus)}
+.sidebar button{border-radius:var(--ui-radius)}
+.sidebar button:hover,.sidebar button:focus-visible{background:var(--nav-on);color:var(--nav-hi)}
+.sidebar :is(button,small,kbd,span){font-variant-numeric:tabular-nums}
+.sidebar kbd{font:12px var(--sans);padding:0 5px;border:1px solid var(--nav-line);border-radius:4px;color:inherit;line-height:18px}
+.sidebar small{
+  display:inline-flex;flex:none;align-items:center;justify-content:center;font-size:12px;line-height:20px;
+  font-weight:500;min-width:22px;padding:0 6px;border-radius:6px;background:var(--nav-badge);color:var(--nav-ink);margin-left:auto;
+}
+.sidebar svg:not(.loader){width:16px;height:16px;flex:none}
+.sbbrand{display:flex;align-items:center;height:70px;gap:6px;flex:none;-webkit-app-region:drag}
+.sbhome{display:flex;align-items:center;gap:7px;height:42px;padding:0 8px 0 7px;flex:none}
+.sbhome>span{display:grid;place-items:center}
+.sidebar .sbhome .logo{width:26px;height:26px}
+.sidebar .sbhome .wordmark{width:auto;height:16px}
+.sbfeedback{
+  display:grid;place-items:center;width:26px;height:26px;margin-left:auto;flex:none;
+  border:1px solid var(--nav-line);color:var(--nav-dim);
+}
+.navclose{display:grid;place-items:center;width:32px;height:32px;margin-left:auto}
+.routes,.sbfoot{display:flex;flex-direction:column;flex:none;gap:var(--nav-gap)}
+.sbitem,.sbarchived,.more-rooms{
+  display:flex;align-items:center;width:100%;height:var(--row);position:relative;gap:12px;
+  padding:0 12px;font-size:14px;font-weight:500;color:var(--nav-ink);transition:background-color .12s;
+}
+.sbitem>svg.loader{margin-left:auto}
+.sbitem:not(.newtask) svg:not(.loader),.sbarchived svg{color:var(--nav-dim)}
+.sbitem.on,.sbentry.here{background:var(--nav-on);color:var(--nav-hi)}
+.sbitem.on:before,.sbentry.here:before{
+  content:"";width:3px;height:14px;border-radius:1.5px;background:var(--focus);
+  position:absolute;left:0;top:50%;margin-top:-7px;
+}
+.sbitem.needsyou small{background:#ffcb70;color:#332009}
+.sbitem.newtask{
+  height:42px;flex:none;background:var(--accent);color:var(--on-accent);font-weight:650;
+  margin-bottom:5px;outline-color:var(--nav-hi);
+}
+.sbitem.newtask kbd{border-color:color-mix(in srgb,currentColor 22%,transparent)}
+.sbitem.newtask:is(:hover,:focus-visible){background:var(--accent);color:var(--on-accent);box-shadow:inset 0 0 0 2px #ffffff70}
+.sbitem.navsearch{border:1px solid var(--nav-line);padding:0 11px;background:var(--nav-field);margin-bottom:10px;color:var(--nav-dim);font-weight:400}
+.sbfoot{border-top:1px solid var(--nav-line);padding-top:8px;margin-top:auto}
+.sbversion{font-size:12px;color:var(--nav-low);padding:6px 0 0 12px}
+
+.roomindex{
+  display:flex;flex-direction:column;flex:1 0 auto;min-height:0;min-width:0;
+  margin:16px 0 8px;padding-top:8px;border-top:1px solid var(--nav-line);
+}
+.sblabel{display:flex;align-items:center;padding:0 2px 6px 12px;gap:2px;flex:none}
+.sblabel h2{
+  flex:1;color:var(--nav-low);text-transform:uppercase;font:500 11.5px/1.5 var(--mono);letter-spacing:.08em;
+}
+.sblabel button,.roomfilter label button,.entryactions{
+  width:28px;height:28px;display:grid;place-items:center;flex:none;color:var(--nav-low);
+}
+.sblabel button[aria-expanded=true]{background:var(--nav-on);color:var(--nav-hi)}
+.sidebar :is(.sblabel,.roomfilter,.sbroom,.entryactions) svg:not(.loader){width:14px;height:14px}
+.sbrooms{
+  display:flex;flex-direction:column;flex:1 0 80px;gap:1px;min-height:64px;overflow:auto;overscroll-behavior:auto;
+  margin-right:-9px;scrollbar-gutter:stable;
+}
+.sbentry{display:flex;position:relative;align-items:center;min-width:0;flex:none;border-radius:var(--ui-radius)}
+.sbroom{
+  display:flex;align-items:center;gap:9px;flex:1;min-width:0;height:var(--room-row);padding:0 9px;
+  font-size:13px;font-weight:450;
+}
+.sbentry .grow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbroom .roomstate{display:grid;place-items:center;color:var(--nav-low)}
+.sbroom.archived{color:var(--nav-dim)}
+.sbroom small,.sbarchived small{font-weight:400;background:none;padding:0;min-width:0;color:var(--nav-low);white-space:nowrap}
+.sbroom .waitdot{width:7px;height:7px;background:var(--nav-amber);border-radius:50%;animation:none}
+.sbroom .loader{color:var(--focus)}
+.entryactions{position:absolute;right:2px;opacity:0}
+.sbentry:is(:hover,:focus-within){background:var(--nav-on)}
+.sbentry:is(:hover,:focus-within) .sbroom{background:none;padding-right:32px}
+.sbentry:is(:hover,:focus-within) .entryactions{opacity:1}
+.sbentry:is(:hover,:focus-within) .sbroom small{display:none}
+.sbarchived,.more-rooms{color:var(--nav-dim);margin-top:4px;flex:none;font-size:13px}
+.sbempty{padding:10px 12px;color:var(--nav-low);font-size:13px}
+.roomfilter{display:flex;flex-direction:column;flex:none;gap:8px;margin-bottom:8px}
+.roomfilter label{display:flex;align-items:center;gap:6px;border:1px solid var(--nav-line);border-radius:var(--ui-radius);padding:3px 3px 3px 8px}
+.roomfilter label:focus-within{box-shadow:inset 0 0 0 1px var(--focus)}
+.roomfilter input{flex:1;min-width:0;font-size:13px;caret-color:var(--nav-hi)}
+.roomfilter input::placeholder{color:var(--nav-low)}
+.filterchips{display:flex;gap:4px;flex-wrap:wrap}
+.filterchips button{font-size:12px;padding:3px 7px;min-height:26px;color:var(--nav-dim);border:1px solid var(--nav-line)}
+.filterchips button[aria-pressed=true]{background:var(--nav-ink);color:var(--rail)}
+.navresize{
+  position:absolute;top:0;bottom:0;right:0;width:5px;cursor:col-resize;touch-action:none;
+  -webkit-app-region:no-drag;z-index:2;
+}
+.navresize:is(:hover,:active,:focus-visible){background:var(--focus)}
+[data-nav=compact] .sidebar{padding-inline:10px}
+[data-nav=compact] .sidebar :is(.sbitem span,.sbitem kbd,.sbitem small,.sbfeedback,.sbhome .wordmark){display:none}
+[data-nav=compact] :is(.sbitem,.sbhome,.sbbrand){justify-content:center;gap:0;padding:0}
+[data-nav=compact] .sbitem svg:not(.loader){width:18px;height:18px}
+[data-nav=compact] .sbitem.needsyou:after{content:"";position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--nav-amber)}
+[data-nav=compact] .sbitem .loader{position:absolute;top:4px;right:0}
+[data-nav=compact] .routes{padding-bottom:8px}
+[data-nav=hidden] .sidebar{display:none}
+.navveil{position:fixed;inset:0;z-index:25;background:rgb(0 0 0/.58);-webkit-app-region:no-drag}
+[data-nav=drawer] .sidebar{
+  position:fixed;z-index:26;inset:0 auto 0 0;width:min(310px,calc(100vw - 48px));
+  box-shadow:12px 0 42px -20px #000b;
+}
+@media (max-height:810px){
+  .sidebar{--row:31px;--room-row:28px;--nav-gap:1px;padding-bottom:8px}
+  .sbbrand{height:60px}
+  .sbitem.newtask{height:37px}
+  .sbitem.navsearch{margin-bottom:5px}
+  .roomindex{margin:8px 0 6px;padding-top:5px}
+  .sblabel{padding-bottom:3px}
+  .sbfoot{padding-top:5px}
+}
+@media (max-height:690px){
+  .sidebar{--row:29px;--room-row:27px}
+  .sbbrand{height:52px}
+  .sbitem.newtask{height:34px}
+}
+@media (max-height:540px){
+  .sbrooms{flex-basis:180px}
+  .sbbrand{height:46px}
+}
+/* Shortcut guide */
+.sheetcard.shortcuts{width:min(740px,calc(100vw - 44px));gap:20px}
+.shortcuts>header{position:sticky;top:-22px;z-index:1;margin:-22px -24px 0;padding:16px 20px 12px 24px;background:var(--sheet);border-bottom:1px solid var(--line)}
+.shortcuts h2{font-size:19px;font-weight:650}
+/* The groups flow down two columns, so a long one leaves no hole beside a short one. */
+.keygroups{column-count:2;column-gap:40px}
+.keygroups>*{break-inside:avoid;margin-bottom:24px}
+.keygroups h3{margin-bottom:6px;font-size:14px;font-weight:650}
+.keygroups dl div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;color:var(--dim);font-size:13px}
+.keygroups kbd{display:inline-block;font:12px/1.45 var(--mono);white-space:nowrap;border:1px solid var(--line2);border-radius:5px;padding:1px 5px;background:var(--panel);color:var(--ink)}
+@media(max-width:720px){.keygroups{column-count:1}}
+@media(prefers-reduced-motion:reduce){
+  .sbroom .loader rect,.loader rect{animation:none}
+}
+@media (forced-colors:active){
+  .sidebar :is(.on,.newtask),.sbentry.here,.iconbtn.on,.btn,.seg button.on{outline:2px solid ButtonText;outline-offset:-2px}
+  .sidebar :focus-visible{outline:2px solid Highlight}
+}
+@media(max-width:1099px){.workspacebar .roomhead>.ghostbtn>span{display:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sbitem.newtask,.sbitem.newtask:is(:hover,:focus-visible){background:var(--accent-fill,var(--accent))}
+.sidebar .sbroom.on small,.sbentry.here .sbroom small{color:var(--nav-dim)}
+/* The room list fades at its foot, so it is clear there are more rooms below. */
+.sbrooms{-webkit-mask:linear-gradient(#000 calc(100% - 20px),transparent);padding-bottom:14px}

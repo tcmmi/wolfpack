@@ -1,0 +1,85 @@
+/* The terminal drawer (TerminalDrawer.tsx) and the Run button (RunMenu.tsx). Hairlines before boxes,
+   colours only from the theme tokens; the screen's own colours are set from them in src/lib/term.ts. */
+
+.termdrawer{position:relative;flex:none;display:flex;flex-direction:column;min-height:120px;border-top:1px solid var(--line);background:var(--ground)}
+.termdrawer.tall{flex:1 1 0;min-height:0}
+.convo:has(.termdrawer.tall)>:is(.transwrap,.transcript,.replaybar,.gitstrip){display:none}
+.dock:has(+.termdrawer){padding-bottom:12px}
+.termgrip{position:absolute;left:0;right:0;top:-4px;height:7px;z-index:2;cursor:ns-resize}
+.termgrip:hover{background:var(--line2);opacity:.5}
+.termgrip:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.termdrawer.tall .termgrip{display:none}
+/* Open in a room that has no shell: one line, with the way to start one. */
+.termdrawer.termidle{min-height:0}
+.termidle .termbar{gap:8px;border-bottom:0}
+.termsay{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--dim)}
+.termsay.bad{color:var(--bad)}
+
+.termbar{display:flex;align-items:center;gap:4px;height:36px;padding:0 8px 0 12px;border-bottom:1px solid var(--line);flex:none}
+.termtabs{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.termtab{display:flex;align-items:center;flex:none;border-radius:6px;color:var(--dim);transition:background-color 140ms var(--out),color 140ms var(--out)}
+.termtab.on{background:var(--hover);color:var(--ink)}
+@media (hover:hover){.termtab:hover{color:var(--ink)}}
+.termname{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 2px 0 10px;border-radius:6px;font-size:12px;color:inherit}
+.termname{max-width:280px}
+.termname .mono{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.termnote{flex:none;font-size:11px;white-space:nowrap;color:var(--dim)}
+.termnote.is-failed{color:var(--bad)}
+.termnote.is-running{color:var(--okay)}
+.termx{width:24px;height:24px;margin-right:2px;display:grid;place-items:center;border-radius:4px;color:var(--faint)}
+.termx svg{width:12px;height:12px}
+@media (hover:hover){.termx:hover{color:var(--ink);background:var(--hover)}}
+.termname:focus-visible,.termx:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.termsend{flex:none}
+.termsend:disabled{opacity:.5}
+
+.termfail{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--bad)}
+.termfind{display:flex;align-items:center;gap:6px;padding:4px 12px;border-bottom:1px solid var(--line);flex:none;font-size:12.5px}
+.termfind input{width:220px;height:26px;padding:0 8px;border-radius:6px;background:var(--well);box-shadow:inset 0 0 0 1px var(--control);font-size:12px;color:var(--ink);user-select:text}
+.termfind input:focus{box-shadow:inset 0 0 0 1px var(--focus)}
+.termmiss{min-width:64px;font-size:12px;color:var(--dim)}
+.termpaste{padding:8px 12px;border-bottom:1px solid var(--line);flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;font-size:12.5px;box-shadow:inset 2px 0 0 var(--warn);color:var(--ink)}
+.pastehead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:none}
+.pastehead span{flex:1 1 220px;min-width:0}
+.termaway{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex:none;font-size:12.5px;color:var(--ink)}
+.termaway span{flex:1 1 220px;min-width:0}
+/* All of it, to scroll through: the line that matters may be the last one. */
+.termpaste pre{margin:0;min-height:36px;max-height:120px;overflow:auto;padding:6px 8px;border-radius:6px;background:var(--well);font-size:12px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+
+.termbody{position:relative;flex:1;min-height:0;padding:6px 0 4px 12px;overflow:hidden}
+.termbody *{user-select:text}
+.termhost{height:100%;width:100%}
+.termhost .xterm{height:100%;padding:0}
+/* Dim text is half-transparent by default, which falls under the readable contrast on paper. */
+.termhost .xterm-dim{opacity:.85!important}
+.termhost .xterm-viewport{background:transparent!important}
+/* Beside the tab's "failed, code 1", which is what it answers, not in the far corner of a drawer as wide as the room. */
+.termagain{flex:none;height:22px;margin-left:4px;padding:0 8px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line2);font-size:12px;color:var(--ink);white-space:nowrap}
+@media (hover:hover){.termagain:hover{background:var(--hover)}}
+
+.runbar{flex:none;display:inline-flex;align-items:center;gap:6px;position:relative;min-width:0}
+.runface{display:inline-flex;align-items:center;gap:8px;font-size:12px;min-width:0}
+.runface .mono{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.rundot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--faint)}
+.rundot.is-running{background:var(--live)}
+.rundot.is-ended{background:var(--okay)}
+.rundot.is-failed{background:var(--bad)}
+.runwords{white-space:nowrap;color:var(--dim)}
+.runwords.is-failed{color:var(--bad)}
+.runwords.is-ended{color:var(--okay)}
+.runmenu .menu{width:300px;max-height:min(420px,calc(100vh - 120px));overflow:auto}
+.runitem{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
+.runitem b{font-weight:500;font-size:13px}
+.runitem span{font-size:11px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.runmore{padding:10px 8px 2px;font-size:11px;color:var(--faint);border-top:1px solid var(--line);margin-top:4px}
+.runask{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(400px,calc(100vw - 32px));padding:12px;border-radius:12px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 16px 40px rgb(0 0 0/calc(.4*var(--shade)));display:flex;flex-direction:column;gap:8px;font-size:12.5px;animation:menu 140ms var(--out) both}
+.runlines{max-height:min(240px,40vh);overflow:auto;padding:8px;border-radius:6px;background:var(--well);font-size:12px;line-height:18px}
+.runlines code{display:block;font:inherit;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--ink);user-select:text}
+.runlines .runline{color:var(--dim)}
+.runlines code+.runline:nth-child(2){margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.runchanged{color:var(--warn)}
+.runnote{font-size:12px;color:var(--faint)}
+.runbtns{display:flex;gap:8px}
+/* Narrow: the idle button is its play sign, a run its dot and word; the button's name says the rest. */
+@media (max-width:1099px){.runface>svg+span,.runface .mono{display:none}}
+@media (prefers-reduced-motion:reduce){.runask{animation:none}}

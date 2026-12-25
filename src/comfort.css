@@ -1,0 +1,4 @@
+/* The Reduce motion switch in Settings: the same as the system's setting, one pass and no loops. */
+:root[data-still] .toast:not(.long){animation:none}
+:root[data-still] *,:root[data-still] ::before,:root[data-still] ::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
+:root[data-still] .menu,:root[data-still] .suggest{transition-property:none}

@@ -1,0 +1,14 @@
+/* Windows high contrast. Chromium drops box-shadow there, and nearly every edge in the app is an
+   inset box-shadow, so fields, chips, checks and cards would turn into loose text. Each gets a real
+   outline in a system colour (no layout change, unlike a border), and focus keeps Highlight. */
+@media (forced-colors:active){
+  :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=hidden]),textarea,select,.input,.select,.tag,.chip,.check,.toggle,.card,.pill,.composer,.btn,.seg,.seg button,.menu,.toast,.question,.term,.reportbtn,.soleagent,.qopts button,.themecard,.asciichip,.item.on){
+    outline:1px solid ButtonBorder;outline-offset:-1px;
+  }
+  .toggle i{background:CanvasText;forced-color-adjust:none}
+  .toggle.on{background:Highlight;outline-color:Highlight}
+  .toggle.on i{background:HighlightText}
+  :is(.seg button.on,.item.on,.pill.open,.iconbtn.on,.chip.on,.tag.on,.themecard.on,.asciichip.on){outline:2px solid Highlight;outline-offset:-2px}
+  :focus-visible,:is(input,textarea,select,.input,.select,.composer,.btn,.seg button,.toggle,.pill,.chip):focus-visible,.composer:focus-within{outline:2px solid Highlight;outline-offset:2px}
+  .tilegrip:focus-visible,.talkedge:focus-visible,.transcript:focus-visible{outline-offset:-2px}
+}

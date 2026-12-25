@@ -1,0 +1,97 @@
+/* The room's canvas beside the chat. The ground is --well; a frame is paper on it with its title above in
+   small dim type; outlines and handles are ink. Sizes that must stay the same on screen at any zoom are
+   divided by --k, which the world carries. */
+
+.canvastile{container-type:inline-size;position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--ground)}
+.cvhead{flex:none;display:flex;align-items:center;gap:4px;height:44px;padding:0 8px;border-bottom:1px solid var(--line)}
+.cvhead .iconbtn{flex:none}
+.cvtitle{padding:0 6px 0 4px;font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap}
+.cvcount{margin-left:8px;font-size:12px;font-weight:400;color:var(--dim)}
+.cvtools{display:flex;gap:2px;margin-left:4px;padding-left:8px;box-shadow:inset 1px 0 var(--line)}
+.cvgap{flex:1}
+.cvzoom{flex:none;min-width:44px;height:28px;padding:0 6px;border-radius:6px;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--dim)}
+.cvzoom:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+@media (hover:hover){.cvzoom:hover{background:var(--hover);color:var(--ink)}}
+.cvmenuwrap{position:relative}
+.cvmenu{position:absolute;z-index:6;top:100%;right:0;margin-top:4px;width:220px;padding:4px;border-radius:8px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 8px 24px -8px rgba(0,0,0,.4)}
+.cvmenu p{margin:0;padding:6px 8px;font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cvmenu button{display:block;width:100%;padding:6px 8px;border-radius:6px;text-align:left;font-size:13px;color:var(--ink)}
+.cvmenu small{display:block;font-size:12px;color:var(--dim)}
+@media (hover:hover){.cvmenu button:hover{background:var(--hover)}}
+.cvmenu button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+
+/* Dark: the well is lighter than the ground, so the board is recessed. Light: --well is white, so the recessed
+   surface is the ground, and frames stand on it as paper. */
+[data-theme=light] .cvstage{background:var(--ground)}
+[data-theme=light] .cvh,[data-theme=light] .cvmark{--well:#fff}
+.cvbody{position:relative;flex:1;min-height:0;display:flex}
+.cvstage{position:relative;flex:1;min-width:0;overflow:hidden;background:var(--well);touch-action:none;outline:none;user-select:none}
+.cvstage:focus-visible{box-shadow:inset 0 0 0 1px var(--focus)}
+.cvstage.tool-hand,.cvstage.spacing{cursor:grab}
+.cvstage.tool-frame,.cvstage.tool-comment{cursor:crosshair}
+.cvworld{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.cvempty{position:absolute;inset:0;display:grid;place-content:center;margin:0;padding:0 32px;text-align:center;font-size:14px;line-height:1.5;color:var(--dim);pointer-events:none}
+.cvempty .btn{justify-self:center;margin-top:12px;pointer-events:auto}
+
+.cframe{position:absolute;background:#fff}
+.cframe iframe{display:block;border:0;background:#fff;pointer-events:none;color-scheme:light}
+.cframe::after{content:"";position:absolute;inset:calc(-1px / var(--k));border:calc(1px / var(--k)) solid var(--line2);pointer-events:none}
+.ctitle{position:absolute;left:0;bottom:100%;margin-bottom:calc(5px / var(--k));font-size:calc(12px / var(--k));line-height:1.2;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;user-select:none}
+.cframe.on .ctitle{color:var(--ink)}
+.cvhover{position:absolute;pointer-events:none;box-shadow:0 0 0 calc(1px / var(--k)) var(--faint)}
+/* Two rings, ground inside and ink outside: frames are mostly light paper, so ink alone vanishes on them at night. */
+.cvsel{position:absolute;pointer-events:none;box-shadow:0 0 0 calc(1px / var(--k)) var(--ground),0 0 0 calc(2.5px / var(--k)) var(--ink)}
+.cvghost{position:absolute;pointer-events:none;box-shadow:0 0 0 calc(1px / var(--k)) var(--ink);background:color-mix(in oklab,var(--ink) 6%,transparent)}
+.cvh{position:absolute;width:calc(9px / var(--k));height:calc(9px / var(--k));margin:calc(-4.5px / var(--k)) 0 0 calc(-4.5px / var(--k));background:var(--well);box-shadow:0 0 0 calc(1.5px / var(--k)) var(--ink)}
+.h-n,.h-s{cursor:ns-resize}.h-e,.h-w{cursor:ew-resize}.h-nw,.h-se{cursor:nwse-resize}.h-ne,.h-sw{cursor:nesw-resize}
+.cvmark{position:absolute;width:calc(20px / var(--k));height:calc(20px / var(--k));margin:calc(-10px / var(--k)) 0 0 calc(-10px / var(--k));display:grid;place-content:center;border-radius:calc(2px / var(--k));background:var(--ink);color:var(--well);font:600 calc(11px / var(--k)) var(--font,inherit);cursor:pointer}
+.cvmark.done{background:var(--well);color:var(--dim);box-shadow:inset 0 0 0 calc(1px / var(--k)) var(--dim)}
+.cvmark.on,.cvmark:focus-visible{outline:calc(2px / var(--k)) solid var(--focus);outline-offset:calc(1px / var(--k))}
+
+.cvpop{position:absolute;z-index:5;width:260px;padding:8px;border-radius:8px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2),0 8px 24px -8px rgba(0,0,0,.4);user-select:text}
+.cvpop textarea,.cvpop input{width:100%;padding:6px 8px;border-radius:6px;background:var(--well);box-shadow:inset 0 0 0 1px var(--control);font-size:13px;color:var(--ink);resize:none}
+.cvpop ul{list-style:none;margin:0 0 8px;padding:0;max-height:180px;overflow:auto;display:grid;gap:6px;font-size:13px;line-height:1.4}
+.cvpop li b{display:block;font-size:12px;font-weight:500;color:var(--dim)}
+.cvops{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+
+/* The inspector stands beside the drawing and takes its width from it, so it never lies over the frame;
+   in a narrow pane it sits under the drawing instead. */
+.cvinsp{flex:none;width:200px;overflow:auto;padding:10px 12px;background:var(--sheet);box-shadow:-1px 0 var(--line);font-size:12.5px;user-select:none}
+@container (max-width:559px){
+  .cvbody:has(.cvinsp){flex-direction:column}
+  .cvinsp{width:auto;max-height:42%;box-shadow:0 -1px var(--line)}
+}
+.cvinsp h3{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--dim)}
+.cvinsp fieldset{margin:0 0 12px;padding:0;border:0}
+.cvinsp legend{padding:0;margin-bottom:6px;font-size:12px;color:var(--dim)}
+.cvf{display:grid;grid-template-columns:56px 1fr;align-items:center;gap:8px;margin-bottom:6px}
+.cvf>span:first-child{color:var(--dim)}
+/* A title is words, not a number: it gets the whole width, its name above it. */
+.cvf.wide{grid-template-columns:1fr;gap:4px}
+.cvf input:not([type=color]),.cvf select{width:100%;min-width:0;height:28px;padding:0 8px;border-radius:6px;background:var(--well);box-shadow:inset 0 0 0 1px var(--control);font-size:12.5px;color:var(--ink)}
+.cvf input:focus-visible,.cvf select:focus-visible{outline:2px solid var(--focus);outline-offset:-1px}
+.cvcolour{display:flex;gap:6px;min-width:0}
+.cvcolour input[type=color]{flex:none;width:28px;height:28px;padding:2px;border-radius:6px;background:var(--well);box-shadow:inset 0 0 0 1px var(--control)}
+.cvseg{display:flex;box-shadow:inset 0 0 0 1px var(--line);border-radius:6px;overflow:hidden}
+.cvseg button{flex:1;height:26px;padding:0 4px;font-size:12px;color:var(--dim);white-space:nowrap}
+.cvseg button.on{color:var(--ink);background:var(--hover)}
+.cvseg button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+
+.cvlist{position:absolute;z-index:4;top:0;left:0;bottom:0;width:240px;overflow:auto;padding:12px;background:var(--sheet);box-shadow:1px 0 var(--line);font-size:13px}
+.cvlist h3{margin:12px 0 4px;font-size:12px;font-weight:600;color:var(--dim)}
+.cvlist h3:first-child{margin-top:0}
+.cvlist ul{list-style:none;margin:0 0 8px;padding:0}
+.cvlist p{margin:0 0 8px;color:var(--dim)}
+.cvlist li button{display:flex;justify-content:space-between;gap:8px;width:100%;padding:6px 8px;border-radius:6px;text-align:left;color:var(--ink)}
+.cvlist li button.on{box-shadow:inset 0 0 0 1px var(--line2)}
+.cvlist li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
+.cvlist li b{font-weight:500}
+@media (hover:hover){.cvlist li button:hover{background:var(--hover)}}
+.cvlist button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.cvlive{position:absolute;left:0;right:0;bottom:0;padding:6px 12px;z-index:3;font-size:12px;color:var(--dim);pointer-events:none}
+.cvlive:empty{display:none}
+.cvsaid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.cvstage *{transition:none!important}}
+
+/* In a narrow pane the zoom steps and the count go; the keys and the percentage still do it. */
+@container (max-width:560px){.cvcount,.cvzb{display:none}.cvtools{margin-left:0;padding-left:4px}}

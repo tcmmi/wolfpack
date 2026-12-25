@@ -1,0 +1,37 @@
+/* Small additions from the usage pass: kept apart so other parts do not collide. */
+.qlet{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.qlet small{font-size:12.5px;line-height:18px;color:var(--dim)}
+
+/* One amber for everything that waits: the sidebar stays graphite by day, so it cannot take --warn. */
+:root{--amber:#ffd071}
+.rstate.rneeds{color:var(--nav-amber)}
+.sbitem.needsyou small{background:var(--amber)}
+.sbroom .waitdot{background:var(--nav-amber)}
+[data-nav=compact] .sbitem.needsyou:after{background:var(--nav-amber)}
+
+/* Amounts are one colour, ink: meters, the days on Usage and Savings, and the phone's limits
+   (phone.css). Only a low meter turns amber. */
+:root{--amount:var(--ink)}
+.meter i.on{background:var(--amount)}
+.seat .atwork{color:var(--dim)}
+
+/* The last compartment of a run stretches over the rest of its row, so no empty cell is drawn. */
+.tray .seats>.seat{flex-grow:1}
+
+/* The canvas inspector speaks the Agents sheet's field language: the same well, edge and radius, one
+   chevron on every select, and hairline headings over each group. */
+.cvinsp h3{margin:0 0 4px;font-size:13px;color:var(--ink)}
+.cvinsp fieldset{margin:0;padding:8px 0 4px;border-top:1px solid var(--line)}
+.cvinsp legend{float:left;width:100%;margin:0 0 8px;font-size:12px;font-weight:600;color:var(--dim)}
+.cvinsp legend+*{clear:both}
+.cvf input:not([type=color]),.cvf select,.cvcolour input[type=color]{border-radius:var(--ui-radius);box-shadow:inset 0 0 0 1px var(--line2)}
+.cvf select,.agentsheet select{appearance:none;-webkit-appearance:none;padding-right:26px;border:0;cursor:pointer;
+  background:var(--well) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%238a8f98' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center}
+.cvf select option,.agentsheet select option{background:var(--sheet);color:var(--ink)}
+
+/* An empty room offers one next step instead of a blank column. */
+.roomempty p{margin:0 0 12px}
+/* The one next step of an empty room stays clear of a toast, which stands just above the dock. */
+.roomempty{margin-bottom:24px}
+.seat.key{min-height:96px}
+.obpage .btn.small{font-family:var(--sans)}

@@ -1,0 +1,152 @@
+{
+  "name": "wolfpack",
+  "productName": "Wolfpack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A desktop app that runs Claude Code, Codex, Grok and Gemini together on your projects, with the logins you already have.",
+  "author": {
+    "name": "tcmmi",
+    "email": "119017174+tcmmi@users.noreply.github.com"
+  },
+  "license": "UNLICENSED",
+  "repository": "github:tcmmi/wolfpack",
+  "type": "module",
+  "main": "out/start.cjs",
+  "scripts": {
+    "postinstall": "node scripts/after-install.mjs",
+    "dev": "node scripts/dev.mjs",
+    "web": "vite --port 4410",
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p electron",
+    "test": "node scripts/test.mjs",
+    "live": "node scripts/live.mjs",
+    "bench": "node scripts/bench.mjs",
+    "tour": "node test/tour.mjs",
+    "dist": "npm run build && electron-builder",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:linux": "npm run build && electron-builder --linux"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.1",
+    "@types/node": "^26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "electron": "^45.2.1",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.5"
+  },
+  "build": {
+    "appId": "app.wolfpack.desktop",
+    "productName": "Wolfpack",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**",
+      "build/icon-1024.png",
+      "build/icon.ico",
+      "package.json",
+      "!node_modules/three/**",
+      "!node_modules/node-pty/{src,deps,third_party,scripts,binding.gyp}",
+      "!node_modules/node-pty/lib/**/*.test.js",
+      "!node_modules/node-pty/prebuilds/**",
+      "node_modules/node-pty/prebuilds/${platform}-${arch}/**",
+      "!node_modules/node-pty/**/*.{pdb,map}"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/node-pty/**"
+    ],
+    "npmRebuild": false,
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon-1024.png",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Wolfpack-Setup-${version}.${ext}"
+    },
+    "appx": {
+      "applicationId": "Wolfpack",
+      "displayName": "Wolfpack",
+      "identityName": "Wolfpack",
+      "publisher": "CN=Wolfpack",
+      "publisherDisplayName": "Wolfpack",
+      "backgroundColor": "#141619",
+      "languages": [
+        "en-US"
+      ],
+      "artifactName": "Wolfpack-${version}-store.${ext}"
+    },
+    "linux": {
+      "icon": "build/icon-1024.png",
+      "category": "Development",
+      "maintainer": "tcmmi <119017174+tcmmi@users.noreply.github.com>",
+      "synopsis": "Every AI you use, working as one",
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "tcmmi",
+        "repo": "wolfpack",
+        "releaseType": "release"
+      }
+    ],
+    "artifactName": "Wolfpack-${version}-${os}-${arch}.${ext}",
+    "afterPack": "scripts/adhoc-sign.cjs"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/addon-search": "0.16.0",
+    "@xterm/addon-web-links": "0.12.0",
+    "@xterm/xterm": "6.0.0",
+    "axe-core": "4.14.0",
+    "node-pty": "1.1.0",
+    "three": "0.170.0"
+  }
+}

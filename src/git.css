@@ -1,0 +1,94 @@
+/* Git in the room: the top bar (GitBar.tsx), its quiet lines, and the commit sheet. Colours come
+   only from the theme tokens; the one orange button is the sheet's Commit, as everywhere else. */
+
+/* The bar keeps its own width; the room's name gives way first. Shrunk, Commit spilled out of it and the
+   next button in the top bar lay over it. Its branch name is short already (ellipsis at 110 or 170 px). */
+.gitbar{flex:none;display:inline-flex;align-items:center;gap:8px}
+.gittag{font-size:11px;color:var(--faint);white-space:nowrap}
+.gitbranch{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.gitbranch>svg{flex:none}
+.gitbranchname{font-size:12px;color:var(--ink);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gitcounts{font-size:11px;color:var(--faint);white-space:nowrap}
+.gitconf{font-size:11px;font-weight:500;color:var(--bad);white-space:nowrap}
+.gitprimary{flex:none}
+@media (max-width:1099px){
+  .gitcounts,.gittag{display:none}
+  .gitbranchname{max-width:110px}
+}
+
+.gitstrip{display:flex;flex-direction:column;flex:none}
+.gitstripline{display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--sheet);font-size:12.5px;color:var(--dim)}
+.gitstripline .grow{min-width:0}
+.gitstripline .btn{flex:none}
+
+.gitdelchoice{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+.gitdelchoice p{font-size:12.5px;line-height:1.55;color:var(--dim)}
+.gitdelbtns{display:flex;gap:8px;flex-wrap:wrap}
+
+.commitsheet{width:min(980px,calc(100vw - 48px));height:auto;max-height:min(680px,calc(100vh - 64px));display:flex;flex-direction:column;border-radius:12px;background:var(--sheet);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2),0 24px 64px -16px rgb(0 0 0/calc(.6*var(--shade)));overflow:hidden;animation:menu 260ms var(--out) both}
+[data-look=neyra] .commitsheet{border-radius:2px}
+.commithead{display:flex;align-items:center;gap:12px;height:52px;padding:0 12px 0 20px;border-bottom:1px solid var(--line);flex:none}
+.commithead .grow{display:flex;align-items:baseline;gap:10px;min-width:0}
+.commithead b{font-weight:500;font-size:14px;white-space:nowrap}
+.commithead .grow span{color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.commitcounts{display:inline-flex;gap:8px;font-size:11px;color:var(--faint);flex:none}
+.commitcounts i{font-style:normal}
+.commitsempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px}
+.commitsempty b{font-weight:500}
+.commitsempty span{color:var(--dim);font-size:12.5px;max-width:420px}
+
+.commitbody{flex:1;min-height:220px;display:grid;grid-template-columns:300px 1fr}
+.commitfiles{display:flex;flex-direction:column;gap:1px;padding:8px;border-right:1px solid var(--line);overflow:auto;min-height:0}
+.commitfilebar{display:flex;align-items:center;gap:2px;padding:2px 4px 8px;font-size:12px;color:var(--faint)}
+.commitdir{padding:10px 10px 3px;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.commitfiles>div:first-child .commitdir{padding-top:2px}
+.commitfile{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;border-radius:6px;color:var(--dim);cursor:pointer;transition:background-color 140ms var(--out),color 140ms var(--out)}
+.commitfile input[type=checkbox]{width:16px;height:16px;flex:none;accent-color:var(--ink);cursor:pointer}
+.commitfile .grow{display:flex;flex-direction:column;min-width:0}
+.commitfile b{font-weight:500;font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.commitfile small{font:11.5px var(--sans);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
+.commitfile .secrettag{color:var(--warn)}
+.commitfile .fstat{font-size:11px;flex:none}
+.commitfile .letter{width:18px;height:18px;flex:none;display:grid;place-items:center;border-radius:4px;font:500 11px var(--mono);font-style:normal;color:var(--faint);box-shadow:inset 0 0 0 1px var(--line2)}
+.commitfile.added .letter{color:var(--ground);background:var(--ink);box-shadow:none}
+.commitfile.deleted b{text-decoration:line-through;text-decoration-color:var(--faint)}
+@media (hover:hover){.commitfile:hover{background:var(--hover);color:var(--ink)}}
+.commitfile.on{background:var(--hover);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.commitfile input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.committrunc{padding:8px 10px}
+
+.commitdiff{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto}
+.commitdiff .patchhead .quiet{color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.commitfoot{flex:none;border-top:1px solid var(--line);padding:12px 16px;display:flex;flex-direction:column;gap:8px;background:var(--sheet)}
+.commitbranch{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);cursor:pointer}
+.commitbranch input[type=checkbox]{width:16px;height:16px;accent-color:var(--ink);cursor:pointer}
+.commitbranchname{width:230px;height:26px;padding:0 8px;border-radius:6px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);font-size:12px;color:var(--ink)}
+.commitbranchname:disabled{opacity:.45}
+.commitbranchname:focus{box-shadow:inset 0 0 0 1px var(--focus)}
+.commitmsgwrap{display:flex;flex-direction:column;gap:4px}
+.commitmsglabel{font-size:12px;color:var(--faint);display:flex;align-items:center;gap:8px}
+.commitdrafting{display:inline-flex;align-items:center;gap:5px}
+.commitmsgwrap textarea{min-height:52px;max-height:96px;resize:vertical;padding:8px 10px;border-radius:8px;background:var(--well);box-shadow:inset 0 0 0 1px var(--control);font:13px/1.5 var(--sans);color:var(--ink)}
+.commitmsgwrap textarea:focus{box-shadow:inset 0 0 0 1px var(--focus)}
+.commiterror{font-size:12.5px;line-height:1.55;color:var(--bad)}
+.commitlive{max-height:116px;overflow:auto;padding:8px 10px;border-radius:8px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line);font-size:11px;line-height:1.6;color:var(--dim);white-space:pre-wrap;word-break:break-all}
+.commitbtns{display:flex;align-items:center;gap:8px}
+.commitreason{font-size:12px;color:var(--faint)}
+
+@media (max-width:760px){
+  .commitsheet{width:calc(100vw - 24px);height:calc(100vh - 32px)}
+  .commitbody{grid-template-columns:1fr;grid-template-rows:minmax(130px,38%) 1fr}
+  .commitfiles{border-right:0;border-bottom:1px solid var(--line)}
+  .commitbranchname{width:160px}
+}
+.copychoice{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px}
+.copychoicehint{font-size:12px;color:var(--faint)}
+.copycarry{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim);cursor:pointer}
+.copycarry input{width:16px;height:16px;accent-color:var(--ink);cursor:pointer}
+.copycarry input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+@media (prefers-reduced-motion:reduce){
+  .commitsheet{animation:none}
+  .commitfile{transition:none}
+}

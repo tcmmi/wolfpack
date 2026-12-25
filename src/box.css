@@ -1,0 +1,93 @@
+/* The message box and long rooms: pasted text, put-aside messages, changing a message, the side
+   question and the marks at the edge of a long chat. */
+
+/* Quote and Ask beside stand side by side over the selected words. */
+.quotebar{position:absolute;z-index:3;display:flex;gap:4px;translate:-50% calc(-100% - 6px);animation:fadein 140ms var(--out) both}
+.quotebar.below{translate:-50% 6px}
+.quotebar .quotebtn{position:static;translate:none;animation:none}
+
+/* Long pastes kept as files, one line each. */
+.pastes{display:flex;flex-direction:column;gap:2px;padding:8px 12px 0}
+.paste{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.pastechip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:6px;font-size:12.5px;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2);transition:background-color 140ms var(--out)}
+.pastechip svg:first-child{width:14px;height:14px;color:var(--dim)}
+.pastechip svg:last-child{width:12px;height:12px;color:var(--faint);transition:rotate 160ms var(--out)}
+.pastechip[aria-expanded=true] svg:last-child{rotate:180deg}
+@media (hover:hover){.pastechip:hover{background:var(--hover)}}
+.pastepeek{flex:1 0 100%;display:flex;flex-direction:column;margin:2px 0 4px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line);background:var(--ground);animation:fadein 160ms var(--out) both}
+.pastepeek>pre{margin:0;padding:8px 12px;max-height:calc(9 * 1.55em + 16px);overflow:auto;font:12px/1.55 var(--mono);color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.pastepeek>footer{display:flex;align-items:center;gap:12px;padding:4px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)}
+.pastepeek>footer span{flex:1;min-width:0}
+.pastepeek>footer button{color:var(--link);font-size:12px}
+.pastepeek>footer button:hover{text-decoration:underline}
+.pastepeek[role=status]{padding:8px 12px;font-size:12px;color:var(--dim)}
+.suggest i.filemark{display:flex;flex:none;width:12px;height:12px;color:var(--faint)}
+.suggest i.filemark svg{width:12px;height:12px}
+.pastefail,.boxoops{margin:0;padding:6px 16px 0;font-size:12px;color:var(--bad)}
+
+/* Changing an earlier message. */
+.redoing{display:flex;flex-direction:column;gap:2px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--dim)}
+.redoing p{display:flex;align-items:center;gap:8px;margin:0;min-width:0}
+.redoing p:first-child{color:var(--ink)}
+.redoing p:first-child svg{flex:none;width:14px;height:14px;color:var(--dim)}
+.redoing p:first-child span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.redoing q{quotes:"“" "”"}
+.redoing .how{display:block;line-height:1.5;padding-right:8px}
+.folderswitch{display:inline;margin-left:4px;color:var(--link);text-align:left}
+.folderswitch:hover{text-decoration:underline}
+.mine.replacing .bubble{box-shadow:inset 3px 0 0 var(--warn)}
+/* Where the change cuts the chat: a line saying what goes, and what goes dimmed below it. */
+.mine.replacing::before{content:attr(data-cut);align-self:stretch;margin-bottom:6px;padding-top:7px;border-top:1px dashed color-mix(in oklab,var(--warn) 65%,transparent);font:11px/1.4 var(--mono);text-align:right;color:var(--warn)}
+/* What goes runs beside one dashed rail, so it is marked without a word of it being harder to read. */
+.mine.replacing,.transcript .column>.mine.replacing~:is(.ev,.mine){position:relative}
+.transcript .column>.mine.replacing~:is(.ev,.mine)::before{content:"";position:absolute;left:-16px;top:-32px;bottom:0;border-left:1px dashed color-mix(in oklab,var(--warn) 65%,transparent)}
+.transcript .column>.mine.replacing~.mine{content-visibility:visible}
+/* The seam that rises to the cut as the removed rows leave, and what it sheds. */
+.seam{position:absolute;top:0;bottom:0;z-index:2;overflow:hidden;pointer-events:none}
+.seam i{position:absolute;left:0;right:0;top:0;height:1px;background:var(--warn)}
+.seam b{position:absolute;left:0;top:0;font:500 11px/1 var(--mono);color:var(--warn);opacity:0}
+
+/* The messages put aside. */
+.stashmenu .pill svg:last-child{display:none}
+.stashcount{font:11.5px var(--mono);font-feature-settings:"tnum"}
+.stashlist{display:flex;flex-direction:column;max-height:min(50vh,360px);overflow:auto}
+.stashhead{margin:0;padding:8px 12px 2px;font-size:11.5px;font-weight:500;color:var(--faint)}
+.kept{display:flex;align-items:center;gap:2px}
+.kept .item{flex:1;min-width:0}
+.kept .item b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kept .iconbtn{flex:none}
+.stashnote{margin:0;padding:6px 12px 8px;font-size:12px;color:var(--faint)}
+
+/* A side question's own line under its answer. */
+.asidefoot{flex:none;display:flex;flex-direction:column;gap:4px;padding:8px 12px;border-top:1px solid var(--line)}
+.asideask{display:flex;align-items:flex-end;gap:4px}
+.asideask textarea{flex:1;min-width:0;max-height:96px;padding:6px 8px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--control);font-size:13px;line-height:1.5;resize:none;field-sizing:content}
+.asideask textarea:focus{box-shadow:inset 0 0 0 1px var(--focus)}
+.asidenote{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--faint)}
+.asidenote span{flex:1;min-width:0}
+.asidenote button{color:var(--link)}
+.asidenote button:disabled{color:var(--faint)}
+.asidenote button:not(:disabled):hover{text-decoration:underline}
+.asidefoot .boxoops{padding:0}
+
+/* Marks for one's own messages at the edge of a long chat. */
+.minimap{position:absolute;top:36px;bottom:36px;right:0;z-index:2;width:24px;pointer-events:none}
+.minimap button{position:absolute;right:0;display:block;pointer-events:auto;width:24px;height:24px;translate:0 -50%;cursor:pointer}
+.minimap button::before{content:"";position:absolute;right:5px;top:11px;width:8px;height:2px;border-radius:1px;background:var(--faint);transition:width 140ms var(--out),background-color 140ms var(--out)}
+.minimap button:is(:hover,:focus-visible)::before,.minimap button.here::before{width:14px;background:var(--ink)}
+.minimap button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:3px}
+.minimap button>span{position:absolute;right:30px;top:50%;translate:0 -50%;width:max-content;max-width:240px;padding:3px 8px;border-radius:6px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2);font-size:12px;line-height:1.4;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity 120ms var(--out)}
+.minimap button:is(:hover,:focus-visible)>span{opacity:1;visibility:visible}
+@media (prefers-reduced-motion:reduce){.minimap button::before,.minimap button>span,.pastechip svg:last-child{transition:none}}
+
+/* A long room draws only the rows that are in view. The thread line and the rows being written
+   stay as they are; a row that has the pointer, focus or a menu open is drawn whole. */
+/* Not switched off by focus: a focused row is drawn anyway, and switching it back on with every click
+   laid a grown row out at its old height for a frame, so the chat jumped under the pointer. */
+.transcript .column>.ev:not(.live,.flash,.kfocus)>.evbody,.transcript .column>.mine:not(.flash,.kfocus,.replacing){content-visibility:auto;contain-intrinsic-size:auto 180px}
+/* While the room is searched every row is drawn, so each match has a place to be taken to. */
+.transwrap.finding .transcript .column>:is(.ev,.mine),.transwrap.finding .transcript .column>.ev>.evbody{content-visibility:visible}
+/* The way up to the turns of a long room that are not drawn yet (Earlier.tsx). Never what the browser keeps
+   the view on, so the rows that go in under it push it up and leave what is being read where it is. */
+.transcript .column>.olderbtn{display:block;min-height:24px;margin:4px auto 0;padding:0 8px;overflow-anchor:none}
+.transcript .column>.ev.drawnow>.evbody,.transcript .column>.mine.drawnow{content-visibility:visible}

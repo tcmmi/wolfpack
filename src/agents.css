@@ -1,0 +1,258 @@
+/* The Agents page is a tray with compartments: one frame for each kind of agent and hairlines
+   between the compartments. Nothing floats and nothing is boxed twice. The one ornament is each
+   agent's mark, drawn in its own characters, which wakes under the pointer, on focus and while
+   the agent works. */
+.agentspage{gap:36px}
+.agentspage>:is(.pagehead,.trayset){max-width:1040px}
+.agentspage .pagehead{align-items:flex-start}
+.agentspage .pagehead .iconbtn{width:32px;height:32px;margin-top:2px;border-radius:var(--ui-radius)}
+
+.trayset{display:flex;flex-direction:column;gap:12px;container-type:inline-size}
+.trayset>header{display:flex;align-items:center;gap:12px;min-height:28px}
+.trayset>header h2{flex:1;min-width:0}
+.trayset h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;font-size:13px;font-weight:600}
+.trayset h2 span{font-size:12.5px;font-weight:400;color:var(--dim)}
+.tray{border:1px solid var(--line);border-radius:var(--surface-radius);overflow:hidden}
+/* Every compartment draws its right and its bottom edge; the last of each run under the frame. */
+.tray .seats{display:flex;flex-wrap:wrap;margin:0 -1px -1px 0}
+
+.seat{
+  position:relative;isolation:isolate;flex:0 0 calc(100%/3);min-width:0;min-height:128px;padding:16px 20px;
+  display:flex;flex-direction:column;align-items:flex-start;
+  border-right:1px solid var(--line);border-bottom:1px solid var(--line);transition:background-color 160ms var(--out);
+}
+@container (max-width:899px){.seat{flex-basis:50%}}
+@container (max-width:599px){.seat{flex-basis:100%}}
+.seat h3{max-width:calc(100% - 52px);font:inherit}
+/* The card's menu, for those who do not right click: in the corner once the card is pointed at or
+   holds the focus, and always where there is no pointer to hover with. */
+.seat .seatmore{position:absolute;z-index:2;top:8px;right:8px;background:var(--sheet);box-shadow:0 0 0 1px var(--line2);opacity:0}
+.seat:is(:hover,:focus-within) .seatmore,.seat .seatmore[aria-expanded=true]{opacity:1}
+.seat .seatmore[aria-expanded=true]{color:var(--ink)}
+@media (hover:hover){.seat .seatmore:hover{color:var(--ink);background:linear-gradient(var(--hover),var(--hover)),var(--sheet)}}
+@media (hover:none){.seat .seatmore{opacity:1}}
+/* The button in the heading opens the sheet, and reaches over the whole compartment. */
+.seat .cover{display:flex;flex-direction:column;align-items:flex-start;max-width:100%;border-radius:4px}
+.seat .cover::after{content:"";position:absolute;inset:0}
+.seat .cover:focus-visible{outline:0}
+.seat .cover:focus-visible::after{outline:2px solid var(--focus);outline-offset:-3px;border-radius:calc(var(--surface-radius) - 5px)}
+@media (hover:hover){.seat:has(.cover:hover){background:var(--hover)}}
+.seat .btn,.seat a{position:relative;z-index:1}
+.seat .by{font-size:12px;line-height:16px;color:var(--dim)}
+.seat .product{max-width:100%;font:600 18px/26px var(--title,var(--sans));letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .own{margin-left:4px;font-style:normal;color:var(--dim)}
+.seat .emblem{position:absolute;z-index:-1;top:10px;right:12px;transform:scale(.3);transform-origin:100% 0;opacity:.4;transition:opacity 280ms var(--out);pointer-events:none}
+.seat:is(:hover,:focus-within) .emblem,.seat:has(.atwork) .emblem{opacity:1}
+.seat .standing{display:flex;flex-direction:column;gap:2px;margin:2px 0 12px;max-width:100%}
+.seat .seatplan{display:flex;gap:8px;font-size:13px;line-height:20px;color:var(--dim);white-space:nowrap}
+.seat .seatplan b{flex:none;font-weight:600;color:var(--ink)}
+.seat .seatplan span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.seat .atwork{display:flex;align-items:center;gap:6px}
+.seat .atwork .livedot{margin:0}
+.seat .headline{font:600 26px/32px var(--title,var(--sans));letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .detail{max-width:100%;font-size:12.5px;line-height:18px;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+.seat .detail.warn{color:var(--warn)}
+.seat .detail.bad{color:var(--bad)}
+.seat .detail.off,.seat.off .seatplan b{color:var(--faint)}
+.seat>.btn{margin-top:0}
+.seat.off .by,.seat.off .product{color:var(--faint)}
+.seat.off .emblem{opacity:.22}
+
+/* What is left of each window: its name, cells across the width, and the share in figures. */
+.meters{display:grid;grid-template-columns:minmax(44px,max-content) minmax(0,1fr) max-content;column-gap:12px;row-gap:6px;align-items:center;width:100%}
+.seat .meters{margin-top:auto}
+.limitrow{display:contents}
+.limitrow>span:first-child{max-width:112px;font-size:12px;line-height:18px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.limitrow>b{font:500 12px/18px var(--mono);text-align:right;white-space:nowrap}
+.limitrow>small{font:11.5px/18px var(--mono);color:var(--faint);text-align:right;white-space:nowrap}
+.limitrow .meter{display:flex;gap:2px;min-width:0}
+.limitrow .meter i{flex:1;width:auto;height:8px}
+.limitrow.low>b{color:var(--warn)}
+.limitrow.stale>b{color:var(--dim)}
+.limitrow.stale .meter{opacity:.55}
+
+/* A tool nobody has connected yet: its name is the large line, under its mark. */
+.seat.offer{height:236px;padding:20px 20px 18px}
+.seat.offer .emblem{top:10px;right:10px;transform:scale(.8)}
+.seat.offer h3{display:flex;flex:1;max-width:100%}
+.seat.offer .cover{justify-content:space-between}
+.seat.offer>.btn{margin-top:12px;pointer-events:none}
+
+/* APIs and local servers: a mark, a name, one line, and one figure at the right. */
+.seat.slim{flex-direction:row;align-items:center;gap:14px;height:auto;min-height:72px;padding:14px 20px}
+.seat.slim h3{max-width:100%}
+.seat.slim .cover{font-size:14px;line-height:20px;font-weight:600}
+.seat.slim .detail{white-space:nowrap}
+.seat.slim .left{flex:none;text-align:right}
+.seat.slim .left b{display:block;font:500 12.5px/18px var(--mono)}
+.seat.slim .left span{display:block;font-size:11.5px;line-height:16px;color:var(--faint)}
+.seat.slim.off .cover,.seat.slim.off .mark{opacity:.62}
+.seat.slim.lone{flex-basis:100%}
+.seat.slim:has(>.seatmore){padding-right:48px}
+/* The mark stands clear of that button instead of under it. */
+.seat:has(>.seatmore) .emblem{right:40px}
+.seat.slim .seatmore{top:calc(50% - 14px);right:10px}
+.seat.slim.lone .detail{white-space:normal}
+.seat.slim>.btn{margin-top:0}
+/* A subscription alone in the last row of the tray would stretch into a banner; it takes the one-line
+   layout of a slim compartment instead: mark and name, its words, and its button at the right. */
+@container (min-width:900px){
+  .tray.large .seats>.seat:not(.offer,.addseat):last-child:nth-child(3n+1){
+    flex-direction:row;align-items:center;gap:20px;min-height:72px;padding:14px 48px 14px 20px;
+    .standing{flex:1;margin:0}
+    >.btn{margin:0 0 0 auto}
+    .meters{flex:1;margin:0;max-width:420px}
+  }
+}
+@container (min-width:600px) and (max-width:899px){
+  .tray.large .seats>.seat:not(.offer,.addseat):last-child:nth-child(2n+1){
+    flex-direction:row;align-items:center;gap:20px;min-height:72px;padding:14px 48px 14px 20px;
+    .standing{flex:1;margin:0}
+    >.btn{margin:0 0 0 auto}
+    .meters{flex:1;margin:0;max-width:420px}
+  }
+}
+
+/* The last compartment fills what is left of its row. Alone in a row it is a line. */
+.seat.addseat{flex:1 0 calc(100%/3);flex-direction:row;align-items:center;gap:14px;height:auto;min-height:72px;padding:14px 20px}
+.addseat .addmark{display:grid;place-items:center;flex:none;width:20px;height:20px;color:var(--dim)}
+.addseat .headline{font:600 14px/20px var(--sans);letter-spacing:0}
+.addseat .marks{display:flex;flex:none;gap:14px;margin-left:8px}
+.addseat .marks span{display:flex;opacity:.55;transition:opacity 200ms var(--out)}
+.addseat:hover .marks span{opacity:.9}
+/* Sharing a row with whole compartments, it is laid out as one: its words where theirs are. */
+@container (min-width:900px){
+  .tray.large .addseat:not(:nth-child(3n+1)){flex-direction:column;align-items:flex-start;gap:0;padding:20px 20px 18px}
+  .tray.large .addseat:not(:nth-child(3n+1)) .grow{flex:none;margin-top:auto}
+  .tray.large .addseat:not(:nth-child(3n+1)) .headline{font:600 26px/32px var(--title,var(--sans));letter-spacing:-.02em;color:var(--dim)}
+  .tray.large .addseat:not(:nth-child(3n+1)) .marks{margin:14px 0 4px}
+}
+@container (min-width:600px) and (max-width:899px){
+  .tray.large .addseat:not(:nth-child(2n+1)){flex-direction:column;align-items:flex-start;gap:0;padding:20px 20px 18px}
+  .tray.large .addseat:not(:nth-child(2n+1)) .grow{flex:none;margin-top:auto}
+  .tray.large .addseat:not(:nth-child(2n+1)) .headline{font:600 26px/32px var(--title,var(--sans));letter-spacing:-.02em;color:var(--dim)}
+  .tray.large .addseat:not(:nth-child(2n+1)) .marks{margin:14px 0 4px}
+}
+@container (max-width:599px){.addseat .marks{display:none}}
+@media (hover:hover){.addseat:has(.cover:hover) .headline{color:var(--ink)}}
+
+/* A small window, or one looked at closely: the top bar has said what page this is. */
+@media (max-width:700px),(max-height:480px){
+  .page.agentspage{gap:20px;padding-top:16px}
+  .agentspage .pagehead p{display:none}
+}
+
+/* ── The sheet of one agent ──────────────────────────────────────────────────────────────────── */
+.sheetcard.agentsheet{width:min(600px,calc(100vw - 48px));padding:0;gap:0}
+.agentsheet>header{display:flex;align-items:flex-start;gap:14px;padding:22px 20px 18px 24px}
+.agentsheet>header .mark{margin-top:4px}
+.agentsheet>header h2{font:600 19px/26px var(--title,var(--sans));letter-spacing:-.01em;overflow-wrap:anywhere}
+.agentsheet .by{font-size:12px;line-height:16px;color:var(--dim)}
+.agentsheet>header .linkbtn{font-size:12.5px;color:var(--dim)}
+.agentsheet section{display:flex;flex-direction:column;gap:16px;padding:18px 24px;border-top:1px solid var(--line)}
+.agentsheet ul,.agentsheet ol{list-style:none}
+.agentsheet h3{font-size:14px;font-weight:600}
+.agentsheet .headline{font:600 19px/26px var(--title,var(--sans));letter-spacing:-.01em}
+.agentsheet .trouble{gap:8px}
+.agentsheet .trouble.warn .headline{color:var(--warn)}
+.agentsheet .trouble.bad .headline{color:var(--bad)}
+.agentsheet .trouble.off .headline{color:var(--dim)}
+.agentsheet .detail{font-size:13px;line-height:1.5;color:var(--dim);max-width:60ch;overflow-wrap:anywhere}
+.agentsheet .detail code,.agentsheet .hint code{font-size:11.5px;padding:1px 5px;border-radius:4px;background:var(--hover);color:var(--ink)}
+.agentsheet .hint{max-width:60ch;text-wrap:pretty}
+.agentsheet .hint+.hint{margin-top:-6px}
+.agentsheet .hint.bad{color:var(--bad)}
+.agentsheet .hint a,.agentsheet .detail a{color:var(--link)}
+/* A name at the left, and what it is at the right. */
+.kv{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:16px;align-items:start}
+.kv>span{font-size:12.5px;line-height:32px;color:var(--dim)}
+.kv>div{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:32px;justify-content:center}
+@media (max-width:560px){.kv{grid-template-columns:1fr}.kv>span{line-height:20px;margin-bottom:4px}}
+.agentsheet input:not([type=checkbox]),.agentsheet select,.agentsheet textarea{
+  width:100%;height:32px;padding:0 10px;border-radius:var(--ui-radius);background:var(--well);color:var(--ink);
+  box-shadow:inset 0 0 0 1px var(--control);font-size:13.5px;transition:box-shadow 140ms var(--out);
+}
+.agentsheet textarea{height:auto;min-height:56px;padding:7px 10px;font:12px/1.55 var(--mono);resize:vertical}
+.agentsheet select{border:0;outline:0;font:inherit;font-size:13.5px}
+.agentsheet :is(input,select,textarea):focus-visible{box-shadow:inset 0 0 0 2px var(--focus)}
+.agentsheet :is(input,textarea)::placeholder{color:var(--faint)}
+.agentsheet input.short{width:132px}
+.agentsheet>header input{width:220px}
+.planline{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;line-height:32px}
+.planline b{font-weight:600}
+.planline span{font-size:12.5px;color:var(--dim)}
+.agentsheet .meters{grid-template-columns:minmax(44px,max-content) minmax(0,1fr) max-content minmax(0,max-content)}
+.agentsheet .perks{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:340px}
+.week{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:12.5px;line-height:20px;color:var(--dim)}
+.week b{margin-right:5px;font:500 12.5px var(--mono);color:var(--ink)}
+.versionrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:24px;font-size:13px}
+.versionrow>code{font-size:12.5px;color:var(--ink)}
+.versionrow .ok{display:inline-flex;align-items:center;gap:5px;color:var(--okay)}
+.versionrow .ok svg{width:13px;height:13px}
+.twin{display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:1px solid var(--line)}
+.twin p{font-size:13px;line-height:1.5;color:var(--dim);max-width:60ch}
+.twin p b{font-weight:600;color:var(--ink)}
+.agentsheet .foot{display:flex;align-items:center;gap:8px;padding:14px 24px 18px;border-top:1px solid var(--line)}
+.agentsheet .row{flex-wrap:wrap}
+.agentsheet .seg{align-self:flex-start}
+.agentsheet .localbox p{font-size:13px}
+
+/* Getting a tool onto this computer, and signing in to it. */
+.installing,.signing,.login{display:flex;flex-direction:column;gap:10px;min-width:0}
+.installing>p:first-child{font-size:13px;line-height:1.5;color:var(--dim)}
+.installline{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:5px 6px 5px 12px;border-radius:var(--ui-radius);background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}
+.installline code{flex:1;min-width:0;font-size:12px;line-height:22px;color:var(--ink);white-space:nowrap;overflow:auto;scrollbar-width:none;user-select:text}
+button.installline{padding:3px 10px}
+@media (hover:hover){button.installline:hover{background:var(--hover)}}
+.signing{padding:14px 16px;border-radius:var(--ui-radius);box-shadow:inset 0 0 0 1px var(--line2)}
+.signing b{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+.signing p{font-size:13px;line-height:1.5;color:var(--dim)}
+.signing.failed{box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--bad) 45%,transparent)}
+.signing.failed b{color:var(--bad)}
+.signcode code{margin-left:4px;padding:2px 8px;border-radius:6px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line2);font:600 15px var(--mono);letter-spacing:.08em;color:var(--ink)}
+.keyrow{display:flex;align-items:flex-end;gap:8px;min-width:0}
+.keyrow label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:18px;color:var(--dim)}
+.keyrow .btn{height:32px}
+
+/* ── Adding a subscription ───────────────────────────────────────────────────────────────────── */
+.toolpick .tray .seat{flex-basis:50%}
+.toolpick .tray .addseat{flex:1 0 50%}
+.toolpick .seat.slim .cover b{font-size:14px;line-height:20px;font-weight:600}
+.toolpick .seat.slim>.chev{flex:none;color:var(--faint)}
+@media (max-width:560px){.toolpick .tray .seat{flex-basis:100%}}
+/* The three steps of one tool: where it stands is said in words, the tick only repeats it. */
+.stepper{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:0 24px 16px;font-size:12.5px;line-height:18px;color:var(--faint)}
+.stepper li{display:flex;align-items:center;gap:6px}
+.stepper li+li::before{content:"";width:20px;height:1px;margin-right:4px;background:var(--line2)}
+.stepper i{display:grid;place-items:center;min-width:12px;font:500 11.5px var(--mono);font-style:normal}
+.stepper i svg{width:12px;height:12px;color:var(--okay)}
+.stepper .past{color:var(--dim)}
+.stepper .now{color:var(--ink);font-weight:600}
+.toolstep{gap:12px}
+.toolstep h3,.namefirst h3,.finished h3{font:600 17px/24px var(--title,var(--sans));letter-spacing:-.01em}
+.namefirst,.finished,.owncommand{display:flex;flex-direction:column;gap:12px}
+.agentsheet .btn:not(.small){height:32px;border-radius:var(--ui-radius)}
+.agentsheet .ok{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--okay)}
+.agentsheet .ok svg{width:14px;height:14px}
+.finished .row{margin-top:4px}
+.others li{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.others li:first-child{border-top:0}
+.others .grow{display:flex;flex-direction:column}
+.others b{font-size:14px;line-height:20px;font-weight:600}
+.others .detail{font-size:12.5px}
+.others .gap,.others li>.ok{display:flex;justify-content:center;width:52px;flex:none}
+.others .btn{min-width:52px}
+.owncommand .keyrow{flex-wrap:wrap}
+.owncommand .keyrow label{flex:1 1 180px}
+.owncommand .seg{flex:none;height:32px;align-self:flex-end}
+.owncommand .seg button{height:28px}
+
+/* ── Adding an API ───────────────────────────────────────────────────────────────────────────── */
+.apigrid li{flex:0 0 calc(100%/3);min-width:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+@media (max-width:560px){.apigrid li{flex-basis:50%}}
+.provider{display:flex;align-items:center;gap:10px;width:100%;height:48px;padding:0 14px;font-size:13.5px;transition:background-color 140ms var(--out)}
+.provider .grow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.provider:focus-visible{outline-offset:-3px}
+@media (hover:hover){.provider:hover{background:var(--hover)}}
+.agentsheet form>section>.linkbtn{align-self:flex-start;font-size:12.5px;color:var(--dim)}
+.agentsheet .foot .hint{margin:0}

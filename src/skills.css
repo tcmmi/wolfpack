@@ -1,0 +1,142 @@
+/* The Skill researcher: its card in the room (ui/Hunt.tsx), the same well as a list of subagents,
+   and the sheet a skill is read on before it goes on this computer (ui/SkillSheet.tsx). */
+
+.hunt{container-type:inline-size;max-width:none}
+.hunt p{max-width:none}
+:is(.hunt .subtask,.talkhead b) .mark{display:inline-block;margin-right:7px;vertical-align:-2px}
+/* Who it is stays whole; what it looks for gives way beside it. */
+.hunt .subtask{flex:1 0 auto}
+.hunt .subline small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* In the message box, where the words go is said in full, on a line of its own. */
+.huntsay{padding:0 16px 3px;font-size:12.5px;line-height:18px;color:var(--faint)}
+
+/* What has come in while they are still looking. */
+.huntsofar{display:flex;flex-direction:column;gap:6px;padding:11px 14px 12px 38px;border-top:1px solid var(--line);font-size:12px;line-height:18px}
+.huntsofar>div{display:flex;gap:4px 14px}
+.huntsofar dt{flex:none;max-width:36%;color:var(--faint)}
+.huntsofar dd{display:flex;flex-wrap:wrap;gap:2px 14px;min-width:0}
+.huntsofar button{min-width:0;font:11.5px/18px var(--mono);color:var(--dim);overflow-wrap:anywhere;animation:fadein 240ms var(--out) both}
+@media (hover:hover){.huntsofar button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}}
+
+/* Once it is over, the head holds who looked and folds them away. */
+.subs .huntover{display:block;height:auto;padding:0}
+.huntfold{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:11px 14px;transition:background-color 120ms var(--out)}
+@media (hover:hover){.huntfold:hover{background:var(--hover)}}
+.huntfold:focus-visible{outline-offset:-2px}
+.hunttitle{min-width:0;font-size:13.5px;line-height:20px;white-space:normal;overflow-wrap:anywhere;color:var(--dim)}
+.subs .huntfold b{font-weight:600}
+.subs .huntfold .meta{flex:none;display:flex;align-items:center;gap:10px;font:11.5px var(--mono)}
+.huntwent{display:flex;gap:5px;color:var(--dim)}
+.subs .huntwent svg{color:inherit}
+.huntfold .chev{transition:transform 200ms var(--out)}
+.huntfold[aria-expanded=true] .chev{transform:rotate(90deg)}
+.hunt .huntnote{padding:10px 14px 11px;border-top:1px solid var(--line);font-size:12px;line-height:18px;color:var(--faint);text-wrap:pretty}
+
+.huntwords{display:flex;gap:10px;padding:13px 14px 14px;border-top:1px solid var(--line)}
+.huntwords>span{flex:none;display:grid;place-items:center;width:20px;height:21px;color:var(--ink)}
+.hunt .huntwords .rich p{font-size:13.5px;line-height:21px}
+
+/* The skills for one need, the best of them first. */
+.huntneed{border-top:1px solid var(--line)}
+.huntneed h4{padding:14px 14px 0;font-size:12px;font-weight:600;line-height:18px;color:var(--dim);overflow-wrap:anywhere}
+.huntneed ul{list-style:none}
+.huntskill{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:0 10px;padding:12px 14px 13px}
+.huntskill+.huntskill{border-top:1px solid var(--line)}
+.huntbox{display:grid;place-items:center;width:20px;height:20px;color:var(--okay)}
+.huntbox svg{width:14px;height:14px}
+.huntbox>b{font:600 13px var(--mono);color:var(--warn)}
+.huntbox input{position:relative;width:16px;height:16px;appearance:none;border-radius:4px;box-shadow:inset 0 0 0 1.25px var(--faint);cursor:pointer;transition:background-color 120ms var(--out),box-shadow 120ms var(--out)}
+.huntbox input::before{content:"";position:absolute;inset:-7px}
+.huntbox input:checked{background:var(--ink);box-shadow:none}
+.huntbox input:checked::after{content:"";position:absolute;left:5.25px;top:2.25px;width:4.5px;height:8px;border:solid var(--ground);border-width:0 1.75px 1.75px 0;transform:rotate(42deg)}
+.huntbox input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.huntbox input:disabled{opacity:.45;cursor:default}
+.huntwhat{min-width:0}
+.huntname{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px;line-height:20px}
+.huntname :is(b,label){font-size:13.5px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.huntname label{cursor:pointer}
+.huntname .maintag{align-self:center;vertical-align:0}
+:is(.huntname a,.skillrepo){min-width:0;font:11.5px/18px var(--mono);color:var(--faint);overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:color 140ms var(--out),text-decoration-color 140ms var(--out)}
+:is(.huntname a,.skillrepo):is(:hover,:focus-visible){color:var(--ink);text-decoration-color:var(--line2)}
+.hunt .huntwhy{margin-top:2px;font-size:13px;line-height:19px;color:var(--dim);text-wrap:pretty;overflow-wrap:anywhere}
+.huntskill:not(.best) .huntwhy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hunt .huntbad{margin-top:2px;font-size:13px;line-height:19px;color:var(--warn)}
+:is(.hunt,.skillsheet) .huntfacts{margin-top:5px;font:11.5px/18px var(--mono);color:var(--faint);overflow-wrap:anywhere}
+.hunt .hunthas{margin-top:5px;font-size:12px;line-height:18px;color:var(--okay)}
+.hunthas code{margin-left:4px;font-size:11.5px;color:var(--dim);user-select:text}
+.huntacts{display:flex;align-items:flex-start;gap:6px;margin-top:-2px}
+.huntask{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:9px;padding:9px 10px 9px 12px;border-radius:8px;background:var(--hover);font-size:12.5px;line-height:18px;color:var(--ink)}
+.huntask>span{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.huntask .bad{color:var(--bad)}
+.hunt .huntnone{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px 13px;font-size:13px;line-height:20px;color:var(--dim)}
+.huntmore{display:block;width:100%;min-height:36px;padding:0 14px 0 44px;border-top:1px solid var(--line);font-size:12.5px;color:var(--dim);transition:color 140ms var(--out),background-color 120ms var(--out)}
+@media (hover:hover){.huntmore:hover{color:var(--ink);background:var(--hover)}}
+.huntmore:focus-visible{outline-offset:-2px}
+
+/* One place to decide: where they go, and the one button that puts them there. */
+.huntfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
+.huntfoot .seg{margin-right:auto}
+.huntfoot>.btn{min-width:0;max-width:100%}
+.hunt .huntelse{flex:1 1 220px;font-size:13px;line-height:20px;color:var(--dim)}
+.btn .loader{flex:none}
+
+@container (max-width:470px){
+  .huntskill{grid-template-columns:20px minmax(0,1fr)}
+  .huntacts{grid-column:2;margin-top:9px}
+  .huntsofar{padding-left:14px}
+  .huntsofar>div{flex-direction:column}
+  .huntsofar dt{max-width:none}
+  .huntfoot>.btn:last-child{flex:1 1 auto}
+  .huntwent{display:none}
+}
+
+/* The sheet: the head and the choice stay, what is read scrolls between them. */
+.sheetcard.skillsheet{width:min(720px,calc(100vw - 48px));max-height:min(860px,calc(100vh - 64px));padding:0;gap:0;overflow:hidden}
+.skillsheet>header{align-items:flex-start;padding:18px 16px 14px 24px;border-bottom:1px solid var(--line)}
+.skillsheet h2{overflow-wrap:anywhere}
+.skillread{flex:0 1 auto;min-height:200px;overflow:auto;overscroll-behavior:contain;padding:18px 24px 24px;display:flex;flex-direction:column;gap:22px}
+.skillread:focus-visible{outline-offset:-3px}
+.skillread section{display:flex;flex-direction:column;gap:10px;min-width:0}
+.skillread h3{display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600}
+.skillread h3 small{font:11.5px var(--mono);color:var(--faint)}
+.skillabout{font-size:14px;line-height:1.6;color:var(--dim);overflow-wrap:anywhere}
+.skillabout+.huntfacts{margin-top:-14px}
+.skillwait{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:380px;text-align:center;font-size:13px;color:var(--dim)}
+.skillnew{padding:10px 12px;border-radius:8px;background:color-mix(in oklab,var(--warn) 8%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--warn) 38%,var(--line));font-size:13px;line-height:19px}
+.skillflags{list-style:none;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.skillflags li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 12px}
+.skillflags li+li{border-top:1px solid var(--line)}
+.skillflags b{font-size:13px;font-weight:500}
+.skillflags .bad b span{color:var(--warn);font-weight:600}
+.skillflags small{font:11.5px var(--mono);color:var(--faint);overflow-wrap:anywhere}
+.skillflags code{flex:1 0 100%;padding:7px 9px;border-radius:6px;background:var(--well);font-size:12px;line-height:18px;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+/* Words by strangers stand in a frame, so where they begin and end is plain. */
+.skilltext{padding:14px 16px 16px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line)}
+.skillaudits{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px}
+.skillaudits a{color:var(--dim);text-underline-offset:3px;text-decoration-color:var(--line2)}
+.skillaudits a:hover{color:var(--ink)}
+.skillfiles{border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.skillfile+.skillfile{border-top:1px solid var(--line)}
+:is(div.skillfile,.skillfile>summary){display:flex;align-items:center;gap:10px;min-height:34px;padding:6px 12px 6px 28px;font-size:12px}
+.skillfile>summary{position:relative;cursor:default;list-style:none}
+.skillfile>summary::before{content:"+";position:absolute;left:12px;font:12px var(--mono);color:var(--faint)}
+.skillfile[open]>summary::before{content:"−"}
+@media (hover:hover){.skillfile>summary:hover{background:var(--hover)}}
+.skillfile>summary:focus-visible{outline-offset:-2px}
+.skillfile code{min-width:0;font-size:12px;color:var(--ink);overflow-wrap:anywhere}
+.skillfile small{margin-left:auto;flex:none;font:11.5px var(--mono);color:var(--faint)}
+.skillfile pre{max-height:320px;margin:0;padding:12px;border-top:1px solid var(--line);background:var(--well);font-size:12px;line-height:18px;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;user-select:text}
+.skillsheet>footer{display:flex;flex-direction:column;gap:12px;padding:14px 24px 18px;border-top:1px solid var(--line)}
+.skillsheet>footer .row{flex-wrap:wrap}
+/* In a low window all of it scrolls, so the choice at its end is never out of reach. */
+@media (max-height:560px){
+  .sheetcard.skillsheet{max-height:calc(100vh - 24px);overflow:auto}
+  .skillsheet>header{position:sticky;top:1px;z-index:1;margin:1px 1px 0;background:var(--sheet)}
+  .skillread{flex:none;overflow:visible}
+}
+
+/* The library: a long description stays on two lines. */
+.skillfind .search.grow{max-width:none}
+.setting .skillline{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.setting .skillrepo{align-self:flex-start;margin-top:3px}

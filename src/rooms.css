@@ -1,0 +1,62 @@
+/* What a room says about itself in the sidebar. The sidebar is dark in both modes, so the colours
+   here are fixed light ones, like the amber of the waiting dot. */
+.sbrooms{container-type:inline-size}
+.rstate{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:12px;font-weight:450;color:var(--nav-low);white-space:nowrap}
+.rstate svg:not(.loader){width:12px;height:12px}
+.rstate.rneeds{color:var(--nav-amber)}
+.rstate.rfailed{color:var(--nav-red)}
+.rstate.rworking{color:var(--nav-dim)}
+.sbentry:is(:hover,:focus-within) .rstate{display:none}
+@container (max-width:199px){
+  .rstate .rword{display:none}
+}
+.sbroom .waitdot{flex:none}
+
+/* A toast with something to do keeps its words and its button apart. */
+.toast.long .reportbtn{margin-left:12px}
+
+.cutshort{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--sheet);font-size:12.5px;color:var(--dim);flex:none}
+.cutqueue{list-style:none;margin:0;padding:0;max-width:var(--col);border-radius:6px;background:var(--well)}
+.cutqueue li{display:flex;align-items:baseline;gap:12px;min-width:0;padding:5px 10px}
+.cutqueue li+li{border-top:1px solid var(--line)}
+.cutqueue li>span{flex:none}
+.cutqueue .cuttext{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.cutfolder{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;max-width:var(--col);color:var(--ink)}
+.cutfolder span{flex:1 1 280px;min-width:0}
+.cutops{display:flex;flex-wrap:wrap;gap:8px}
+.cutshort b{color:var(--warn);font-weight:600}
+
+.leavesheet{width:min(440px,calc(100vw - 48px))}
+.leavesheet ul{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--dim)}
+.leavesheet li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leavesheet li.more{color:var(--faint)}
+.leavecarry{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.leavenote{font-size:12px;color:var(--dim)}
+.leavebtns{display:flex;justify-content:flex-end;gap:8px}
+
+.latersheet{width:min(400px,calc(100vw - 48px))}
+.latersheet .faint{font-size:12.5px;color:var(--dim)}
+.laterlist{display:flex;flex-direction:column}
+.laterlist .item small{color:var(--dim);font-size:12px}
+.laterpick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+/* The words on a line of their own, so the day, the time and the button keep their places whatever day is picked. */
+.laterpick>span:first-child{flex-basis:100%;font-size:12.5px;color:var(--dim)}
+.laterpick>.btn{margin-left:auto}
+.laterpick input{background:var(--well);color:var(--ink);border-radius:6px;padding:4px 8px;box-shadow:inset 0 0 0 1px var(--control)}
+.sbwhen{font-size:12px;color:var(--nav-low);white-space:nowrap}
+.sbentry:is(:hover,:focus-within) .sbwhen{display:none}
+.stillwait{display:flex;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--dim)}
+.stillwait .spacer{flex:1}
+.troublebar{flex:none;border-bottom:1px solid var(--line);background:var(--sheet)}
+.trouble{display:flex;align-items:center;gap:12px;padding:8px 16px;font-size:12.5px;color:var(--ink)}
+.trouble>span{flex:1}
+.trouble+.trouble{border-top:1px solid var(--line)}
+/* Work that would be lost reads as a failure: the red edge, tint and sign before the words. A damaged file
+   set aside asks to be read once, with the amber edge of a request. */
+.trouble.lost{background:color-mix(in oklab,var(--bad) 8%,var(--sheet));box-shadow:inset 3px 0 0 var(--bad)}
+.trouble.lost>svg{flex:none;color:var(--bad)}
+.trouble.lost b{font-weight:600}
+.trouble.damaged{box-shadow:inset 3px 0 0 var(--warn)}
+/* The bar takes its height from the view under it, so the message box stays inside the window. */
+.sheet:has(>.troublebar){display:flex;flex-direction:column}
+.sheet>.troublebar~*{flex:1 1 0;min-height:0}

@@ -1,0 +1,13 @@
+/* The phone's fields without the browser's own parts: the search field's clear button and the
+   rounded search look of iOS (the page has its own close button), the inner shadow iOS gives a
+   field or a long field, and the system's grey grip in the corner of a long field. The desktop's
+   rules are in src/controls.css. */
+input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea{-webkit-appearance:none;appearance:none}
+input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;display:none}
+::-webkit-resizer{background:linear-gradient(135deg,transparent 0 58%,var(--faint) 58% 64%,transparent 64% 74%,var(--faint) 74% 80%,transparent 80%)}
+/* The thumb of phone.css shows while a mouse is over what scrolls; Chromium draws the bar again
+   only when the box's own style changes, so this changes with the pointer and draws nothing. */
+@property --hovered{syntax:'<number>';inherits:false;initial-value:0}
+:hover{--hovered:1}
+/* A browser without the bar of phone.css (Firefox) gets its own thin one in the same colour. */
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}}

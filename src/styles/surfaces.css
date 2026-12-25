@@ -1,0 +1,67 @@
+/* Pages: wider where the content is a table or a grid, a section index for long settings. */
+.page{padding:32px clamp(16px,4vw,48px) 56px}
+.pagehead h1{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.pagehead p,.pagehead .lead{color:var(--dim);max-width:72ch;text-wrap:pretty}
+
+.settingspage>*{max-width:1040px}
+.setlayout{display:grid;grid-template-columns:184px minmax(0,1fr);gap:40px;align-items:start}
+.setbody{display:flex;flex-direction:column;gap:28px;min-width:0;max-width:var(--col)}
+.setbody>.group h2:focus{outline:none}
+.setnav{position:sticky;top:0;display:flex;flex-direction:column;gap:2px;padding-top:2px}
+.setnav a{
+  display:flex;align-items:center;min-height:34px;padding:0 12px;border-radius:var(--ui-radius,8px);
+  color:var(--dim);font-size:13.5px;text-decoration:none;position:relative;
+}
+.setnav a:is(:hover,:focus-visible){background:var(--hover);color:var(--ink)}
+.setnav a[aria-current]{color:var(--ink);font-weight:600;background:var(--hover)}
+.setnav a[aria-current]:before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:2px;background:var(--accent)}
+@media (max-width:1100px){
+  .setlayout{grid-template-columns:1fr;gap:16px}
+  .setnav{
+    top:-32px;flex-direction:row;overflow-x:auto;gap:4px;padding:6px 0;margin-top:-6px;z-index:3;
+    background:var(--paper,var(--sheet));box-shadow:0 1px 0 var(--line);scrollbar-width:none;
+  }
+  .setnav a{flex:none;min-height:32px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line)}
+  .setnav a[aria-current]{box-shadow:inset 0 0 0 1px var(--line2)}
+  .setnav a[aria-current]:before{display:none}
+  .setbody{max-width:none}
+}
+
+/* With eight sections the tabs no longer fit one line at the window's smaller sizes: they wrap rather than hide behind a scroll. */
+@media (max-width:960px){.setnav{flex-wrap:wrap;overflow:visible}}
+
+/* Library: fields and the grid or list switch on one line; a list for comparing row by row. */
+.libtools{display:flex;align-items:flex-start;gap:16px}
+.libtools .chips{flex:1;min-width:0}
+.layoutseg{flex:none}
+.layoutseg button{display:inline-flex;align-items:center;gap:6px}
+.layoutseg svg{width:14px;height:14px}
+@media (max-width:700px){.layoutseg span{display:none}}
+.cards.rows{grid-template-columns:1fr;gap:0;border-radius:var(--surface-radius,14px);box-shadow:inset 0 0 0 1px var(--line);background:var(--well);overflow:hidden}
+.cards.rows .card{
+  display:grid;grid-template-columns:96px minmax(160px,1.1fr) minmax(0,2fr) auto;align-items:center;gap:4px 16px;
+  min-height:52px;padding:10px 16px;border-radius:0;box-shadow:0 1px 0 var(--line);background:none;text-align:left;
+}
+.cards.rows .card:last-child{box-shadow:none}
+.cards.rows .card:is(:hover,:focus-visible){background:var(--hover)}
+.cards.rows .card small{font-size:11.5px;color:var(--dim)}
+.cards.rows .card>span:not(.cardfoot){font-size:13px}
+.cards.rows .cardfoot{margin:0;padding:0;width:auto;justify-content:flex-end}
+@media (max-width:820px){
+  .cards.rows .card{grid-template-columns:1fr auto}
+  .cards.rows .card small{grid-column:1/-1}
+  .cards.rows .card>span:not(.cardfoot){grid-column:1/-1}
+}
+
+/* Very narrow (high zoom): the library bar stacks and the settings tabs wrap instead of hiding one. */
+@media (max-width:640px){
+  .libbar{flex-wrap:wrap;row-gap:10px}
+  .libbar .tabs{flex-wrap:wrap}
+  .libbar .search{flex:1 1 100%;min-width:0}
+  .libbar .search input{min-width:0;width:100%}
+  .setnav{flex-wrap:wrap;overflow:visible}
+}
+@media (max-width:560px){
+  .stats{grid-template-columns:1fr}
+  .stat:nth-child(n+2){border-left:0;border-top:1px solid var(--line)}
+}

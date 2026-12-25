@@ -1,0 +1,109 @@
+/* Every control the browser would otherwise draw itself, in the app's own look. Loaded last, so a
+   rule here wins a tie with an older one of the same weight. The picker is src/ui/Picker.tsx. */
+
+/* The picker's field takes .select, the field look of Settings (pages.css); in a sheet or the canvas
+   inspector it takes the size of the fields beside it. Every label stands in one grid cell, so the
+   field is as wide as its longest choice. */
+.choice{display:inline-flex;align-items:center;gap:8px;flex:none;min-width:0;max-width:100%;padding:0 8px 0 10px;text-align:left;white-space:nowrap;cursor:pointer;transition:box-shadow 140ms var(--out),background-color 140ms var(--out)}
+.choice>svg{flex:none;color:var(--faint)}
+.choice:disabled{opacity:.45;cursor:default}
+@media (hover:hover){.choice:hover:not(:disabled){background-color:var(--hover)}}
+.choice[aria-expanded=true]{box-shadow:inset 0 0 0 1px var(--focus)}
+.choicetext{display:grid;flex:1;min-width:0}
+.choicetext>span{grid-area:1/1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.choicetext>[aria-hidden]{visibility:hidden}
+.agentsheet .choice{width:100%;height:32px;padding:0 10px;border-radius:var(--ui-radius);background-color:var(--well);font-size:13.5px}
+@media (hover:hover){.agentsheet .choice:hover:not(:disabled){background-color:color-mix(in srgb,var(--ink) 4%,var(--well))}}
+.agentsheet .choice:focus-visible{outline:0;box-shadow:inset 0 0 0 2px var(--focus)}
+.laterpick .choice{background-color:var(--well)}
+@media (hover:hover){.laterpick .choice:hover:not(:disabled){background-color:color-mix(in srgb,var(--ink) 4%,var(--well))}}
+.cvf .choice{width:100%;height:28px;padding:0 6px 0 8px;border-radius:var(--ui-radius);background-color:var(--well);font-size:12.5px}
+.cvf .choice:focus-visible{outline:2px solid var(--focus);outline-offset:-1px}
+/* The inspector's fields keep the edge every other field has. */
+.cvf :is(input:not([type=color]),.choice),.cvcolour input[type=color]{box-shadow:inset 0 0 0 1px var(--control)}
+
+/* Its list is the app's menu, raised into the top layer and placed by the picker. */
+.choicelist{position:fixed;inset:auto;margin:0;border:0;width:max-content;max-width:min(480px,calc(100vw - 16px));height:auto;max-height:min(360px,calc(100vh - 16px));padding:4px;overflow:hidden auto;color:var(--ink);font:13px/20px var(--sans);transform-origin:top left;animation-name:menudown}
+.choicelist[data-side=up]{transform-origin:bottom left;animation-name:menu}
+.choiceopt{position:relative;align-items:center;min-height:32px;padding:6px 32px 6px 10px;white-space:nowrap;cursor:default}
+.choiceopt .grow{display:block;overflow:hidden;text-overflow:ellipsis}
+.choicelist.mono .choiceopt{font:12px/20px var(--mono)}
+.choiceopt>svg{position:absolute;right:9px;top:calc(50% - 8px)}
+.choiceopt[aria-disabled=true]{opacity:.4}
+.choicelist.keyed .choiceopt.at{box-shadow:inset 0 0 0 2px var(--focus)}
+
+/* A field with suggestions keeps the look of the fields around it, with the picker's chevron for
+   the mouse; the keys open its list with the arrows. */
+.typeahead{position:relative;display:flex;align-items:center;width:100%;min-width:0}
+.typeahead>input[role=combobox]{flex:1;min-width:0;padding-right:32px}
+.typeaheadarrow{position:absolute;right:4px;top:50%;display:grid;place-items:center;width:24px;height:24px;margin-top:-12px;border-radius:6px;color:var(--faint);cursor:pointer}
+@media (hover:hover){.typeaheadarrow:hover{color:var(--ink);background:var(--hover)}}
+
+/* A typed time, mono like the times it stands for. */
+.timefield{width:calc(5ch + 22px);text-align:center}
+
+/* Numbers are typed and stepped with the arrow keys; the browser's spinners go. */
+input[type=number]{appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+/* One box for every tick, the one the skill search drew: the field edge, and filled like a switch
+   that is on. */
+input[type=checkbox]{position:relative;flex:none;width:16px;height:16px;margin:0;appearance:none;border-radius:4px;background:none;box-shadow:inset 0 0 0 1px var(--control);cursor:pointer;transition:background-color 120ms var(--out),box-shadow 120ms var(--out)}
+input[type=checkbox]:checked{background:var(--lit);box-shadow:inset 0 0 0 1px var(--lit)}
+input[type=checkbox]:checked::after{content:"";position:absolute;left:5.25px;top:2.25px;width:4.5px;height:8px;border:solid var(--on-lit);border-width:0 1.75px 1.75px 0;transform:rotate(42deg)}
+input[type=checkbox]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+input[type=checkbox]:disabled{opacity:.45;cursor:default}
+
+/* The tick in a menu row is the same box: filled like a switch that is on, never the accent. */
+.check{position:relative;width:14px;height:14px;margin-top:2px;border-radius:4px}
+.item.checked .check{background:var(--lit);box-shadow:inset 0 0 0 1px var(--lit)}
+.item.checked .check::after{content:"";position:absolute;left:4.6px;top:1.6px;width:4px;height:7.5px;border:solid var(--on-lit);border-width:0 1.6px 1.6px 0;transform:rotate(42deg)}
+
+/* A slider: the edge colour for the track, a knob like a switch's. */
+input[type=range]{appearance:none;height:20px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--control)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:var(--lit);box-shadow:0 0 0 2px var(--sheet)}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--sheet),0 0 0 4px var(--focus)}
+
+/* A colour well shows the colour flat, inside the field edge, like the theme editor's swatches. */
+input[type=color]{appearance:none;padding:3px;border:0;border-radius:6px;background:var(--well);box-shadow:inset 0 0 0 1px var(--control);cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:3px;box-shadow:inset 0 0 0 1px rgb(127 127 127/.25)}
+input[type=color]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* One scrollbar everywhere, menus and sheets included (styles.css draws it): 8 px of room and a
+   4 px thumb that shows while the pointer is over what scrolls. A menu is open only while it is
+   used, so its thumb shows whenever it scrolls: there is more in it. The palette keeps 6 px, as wide
+   as its padding on the other side, with the same thumb; the terminal draws its own, 14 px wide. */
+.menu::-webkit-scrollbar-thumb,.menu ::-webkit-scrollbar-thumb{background-color:var(--thumb)}
+.plist::-webkit-scrollbar-thumb{border-width:1px}
+/* Chromium draws a box's bar again only when the box's own style changes, so a thumb that shows
+   on :hover alone stayed away until the pointer was on the bar itself. This changes with the
+   pointer, draws nothing and is not inherited, so only the boxes under the pointer restyle. */
+@property --hovered{syntax:'<number>';inherits:false;initial-value:0}
+:hover{--hovered:1}
+.termhost .xterm-scrollable-element>.scrollbar.vertical{width:8px!important}
+.termhost .xterm-scrollable-element>.scrollbar.vertical>.slider{left:2px!important;width:4px!important;border-radius:2px}
+
+/* What a field says while empty, where no rule of its own says otherwise. */
+::placeholder{color:var(--faint);opacity:1}
+
+/* The corner a long field is dragged taller by: two short hairlines, not the system's grey grip. */
+::-webkit-resizer{background:linear-gradient(135deg,transparent 0 58%,var(--faint) 58% 64%,transparent 64% 74%,var(--faint) 74% 80%,transparent 80%)}
+
+/* Folded parts open on the same mono plus and minus everywhere, and their line answers the pointer.
+   The space after the minus is escaped too, as a plain one would end the escape and vanish. */
+summary::-webkit-details-marker{display:none}
+.peek[open] summary::before{content:'\2212\20'}
+@media (hover:hover){.peek summary:hover{color:var(--ink)}}
+
+/* The square look has 3 px corners on every control. */
+[data-look=neyra] :is(.select,.input,.limitnum input,input[type=checkbox],input[type=color]){border-radius:3px}
+
+/* Windows high contrast draws its own boxes, sliders and wells, in the system's colours. The
+   picker's field already has an edge there (styles/forced.css, as .select). */
+@media (forced-colors:active){
+  input:is([type=checkbox],[type=range],[type=color]){appearance:auto}
+  input[type=checkbox]::after{content:none}
+  .choicelist.keyed .choiceopt.at{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}
+}
