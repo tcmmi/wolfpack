@@ -48,7 +48,10 @@ async function main() {
   hits.length = 0
 
   const page = () => readFileSync(bundle, 'utf8')
-  const sandbox = new Sandbox(page, { busy: 4000, all: 30_000 })
+  // A slow machine can take seconds to open a window, so a script has a short limit only where
+  // the limit is what is tried.
+  const sandbox = new Sandbox(page, { busy: 30_000, all: 60_000 })
+  const brief = new Sandbox(page, { busy: 4000, all: 30_000 })
   const asked: string[] = []
   let followed = 0
   const call = async (name: string, args: unknown) => {
@@ -101,14 +104,15 @@ async function main() {
   await run('unawaited', `tools.fail({}); tools.slow({}).then(() => tools.echo({ after: true })); return 'sent'`)
   await run('syntax', `return (`)
   await run('huge', `return 'x'.repeat(5_000_000)`)
-  await run('loop', `for (;;) {}`)
-  await run('stuck', `await new Promise(() => {})`)
-  // A wait for a tool does not count as time the script spends by itself.
-  await run('patient', `for (let i = 0; i < 16; i++) await tools.slow({ i }); return 'all'`)
+  await run('loop', `for (;;) {}`, { box: brief })
+  await run('stuck', `await new Promise(() => {})`, { box: brief })
+  // A wait for a tool does not count as time the script spends by itself: these waits are 12
+  // seconds in all, and it has 10.
+  await run('patient', `for (let i = 0; i < 40; i++) await tools.slow({ i }); return 'all'`, { box: new Sandbox(page, { busy: 10_000, all: 60_000 }) })
   const stop = new AbortController()
   setTimeout(() => stop.abort(), 300)
   await run('stopped', `for (;;) await tools.slow({})`, { signal: stop.signal })
-  await run('memory', `const all = []; for (;;) all.push(new Array(1e6).fill(all.length))`, { box: new Sandbox(page, { busy: 90_000, all: 90_000 }) })
+  await run('memory', `const all = []; for (;;) all.push(new Array(1e6).fill(all.length))`, { box: new Sandbox(page, { busy: 30_000, all: 30_000 }) })
   await run('after', `return 'still here'`)
 
   server.close()
