@@ -6,6 +6,8 @@ import { afterEach, test } from 'node:test'
 import { resetPath } from '../electron/system'
 import { fakeBins } from './lab/environment.mjs'
 import type { Act, Event } from '../shared/types'
+import type { Tool } from '../electron/hands'
+import type { Run } from '../electron/room/scripts'
 import { helpIn, timeline, weave } from '../shared/weave'
 
 function standIns(root: string, names: string[]) {
@@ -18,7 +20,7 @@ function standIns(root: string, names: string[]) {
 
 const initial = process.env.WOLFPACK_PATH
 afterEach(() => {
-  for (const key of Object.keys(process.env)) if (/^FAKE_(LOG|DELAY|SCRIPT|RUNNING|QUIET|LIMITS)$/.test(key)) delete process.env[key]
+  for (const key of Object.keys(process.env)) if (/^FAKE_(LOG|DELAY|SCRIPT|RUNNING|QUIET|LIMITS|MODEL)$/.test(key)) delete process.env[key]
   if (initial) process.env.WOLFPACK_PATH = initial
   else delete process.env.WOLFPACK_PATH
   resetPath()
@@ -1976,6 +1978,84 @@ test('saving: long command output is shortened on its way to the agent', async (
 
   engine.remove(room.id)
   assert.equal(existsSync(dir), false, 'the outputs go with the room')
+  store.flush()
+})
+
+// A connected tool is not on an agent's list: the agent works it with a script, and what stays in
+// the script is counted. In Ask the script's calls wait for the person like any other.
+test('saving: connected tools are worked through scripts', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'wolfpack-scripted-'))
+  standIns(root, ['claude'])
+  const log = (process.env.FAKE_LOG = join(root, 'calls.jsonl'))
+  process.env.FAKE_MODEL = 'claude-sonnet-5-5'
+  const { Store } = await import('../electron/store')
+  const { Engine } = await import('../electron/room/engine')
+  const { Hands } = await import('../electron/hands')
+  const { answer } = await import('../electron/shell')
+  const hands = new Hands()
+  await hands.start()
+  t.after(() => { hands.stop() })
+  const store = new Store(join(root, 'data'), { seal: (x: string) => x, open: (x: string) => x })
+  const calls: unknown[] = []
+  const issues = JSON.stringify(Array.from({ length: 200 }, (_, i) => ({ number: i, title: `Bug ${i}: the totals are wrong` })))
+  const tools: Tool[] = [{ name: 'github_list_issues', description: 'GitHub: List issues', input: {}, schema: { type: 'object', properties: { repo: { type: 'string' } }, required: ['repo'] }, server: 'github', run: async (args, whole) => { calls.push([args, whole]); return issues } }]
+  tools.push({ name: 'github_close_issue', description: 'GitHub: Close an issue', input: {}, server: 'github', run: async () => { calls.push('closed'); return 'Closed' } })
+  // What the sandbox does with a script, without a window: this is about the room's part of it.
+  let closing: Promise<string[]> | undefined
+  const scripts = { run: async ({ call, code }: Run) => {
+    if (code === 'close') {
+      closing = Promise.allSettled([call('github_close_issue', {}), call('github_close_issue', {})]).then((all) => all.map((x) => (x.status === 'rejected' ? x.reason.message : x.value)))
+      return { ok: true, value: (await closing).join(), logs: [] }
+    }
+    return { ok: true, value: `${JSON.parse(await call('github_list_issues', { repo: 'acme/site' })).length} open`, logs: [] }
+  } }
+  const engine = new Engine(store, { emit: () => {}, notify: () => {}, packs: () => [], tools: () => tools, scripts }, hands)
+  await engine.refresh()
+  const lent: string[][] = []
+  const grant = hands.grant.bind(hands)
+  hands.grant = (given, ...rest) => { lent.push(given.map((x) => x.name)); return grant(given, ...rest) }
+  const room = engine.create({ crew: ['claude'], workspace: root })
+  const says = () => store.events(room.id).filter((e) => e.kind === 'say') as Extract<Event, { kind: 'say' }>[]
+  const script = 'Count the issues.\nTools: [{"name":"run_script","args":{"code":"return 1","description":"Count issues"}}]'
+
+  engine.send(room.id, script, 'workspace')
+  await engine.idle(room.id)
+  assert.equal(says()[0].text, 'Done with the tools.')
+  assert.ok(lent[0].includes('run_script') && lent[0].includes('find_tools') && !lent[0].includes('github_list_issues'), lent[0].join())
+  assert.deepEqual(calls, [[{ repo: 'acme/site' }, true]], 'the script gets the whole result')
+  assert.deepEqual(says()[0].acts.flatMap((a) => (a.t === 'tool' ? [a.detail] : [])), ['Count issues (github list issues)'], 'the step names what the script called')
+  const { input } = JSON.parse(readFileSync(log, 'utf8').trim().split('\n')[0])
+  assert.match(input, /Connected tools from: github\. You work them with run_script/)
+  assert.doesNotMatch(input, /github_list_issues/)
+  const usage = says()[0].usage!
+  assert.ok(usage.sifted! > 1500, 'what stayed in the script is counted')
+  assert.ok(Math.abs(usage.scripted! - usage.sifted! * 2e-6) < 1e-9)
+  assert.equal(store.totals().today.claude.sifted, usage.sifted)
+
+  engine.send(room.id, script, 'ask')
+  const asking = () => engine.live(room.id).runs.find((r) => r.state === 'asking')
+  for (const start = Date.now(); !asking();) { assert.ok(Date.now() - start < 10000, 'the script did not ask'); await new Promise((r) => setTimeout(r, 10)) }
+  assert.equal(asking()!.command, 'Use the tool github list issues')
+  assert.equal(calls.length, 1, 'nothing ran before the yes')
+  answer(asking()!.id, 'once')
+  await engine.idle(room.id)
+  assert.equal(calls.length, 2)
+
+  // Stop ends what a script is doing at once: its question goes, and none follows it.
+  engine.send(room.id, 'Close them.\nTools: [{"name":"run_script","args":{"code":"close","description":"Close two"}}]', 'ask')
+  for (const start = Date.now(); !asking();) { assert.ok(Date.now() - start < 10000, 'the script did not ask'); await new Promise((r) => setTimeout(r, 10)) }
+  engine.stop(room.id)
+  await new Promise((r) => setTimeout(r, 100))
+  assert.equal(asking(), undefined, 'no question after Stop')
+  assert.equal((await closing!)[1], 'The script has ended.')
+  assert.equal(calls.length, 2, 'nothing was closed')
+  await engine.idle(room.id)
+
+  // Switched off, the tools are on the list as they were.
+  store.saveSettings({ saving: { code: false } })
+  engine.send(room.id, 'Nothing to do.\nTools: []', 'workspace')
+  await engine.idle(room.id)
+  assert.ok(lent.at(-1)!.includes('github_list_issues') && !lent.at(-1)!.includes('run_script'), lent.at(-1)!.join())
   store.flush()
 })
 

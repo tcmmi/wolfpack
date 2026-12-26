@@ -309,6 +309,14 @@ export function Settings({ edit, theme, setTheme, mode, setMode, custom, tune, s
             <Toggle on={saving.trim !== false} set={(v) => reload.settings({ saving: { ...saving, trim: v } })} label="Shorten long command output" />
           </div>
           <div className="setting">
+            <div className="grow"><b>Scripts for connected tools</b><span>Agents write a short script that calls the tools you connected and hands back only what they need, so long results stay out of the conversation. The script runs in a locked window with no files and no internet, and one that worked can be kept for the folder.</span></div>
+            <Toggle on={saving.code !== false} set={(v) => reload.settings({ saving: { ...saving, code: v } })} label="Scripts for connected tools" />
+          </div>
+          {saving.code !== false && <div className="setting">
+            <div className="grow"><b>Hide emails and phone numbers</b><span>What a script hands back shows them as placeholders such as [EMAIL_1], and a tool that is given one gets the real value, so an agent has only the placeholder to put in a file or a reply. A phone number is known by its country code, or written like (555) 123-4567.</span></div>
+            <Toggle on={saving.hide === true} set={(v) => reload.settings({ saving: { ...saving, hide: v } })} label="Hide emails and phone numbers" />
+          </div>}
+          <div className="setting">
             <div className="grow"><b>Cache lifetime</b><span>A cache runs out some time after a room's last turn, and the next message then pays to read the whole room again. Wolfpack reads the room once more just before that, at the cached price, and stops after a few times if you do not come back. It pays off when you usually return within an hour or two, and costs a little when you do not. Flows and crewmates called for one job store their cache for five minutes, which costs less than the hour.</span></div>
             <Toggle on={saving.warm !== false} set={(v) => reload.settings({ saving: { ...saving, warm: v } })} label="Cache lifetime" />
           </div>

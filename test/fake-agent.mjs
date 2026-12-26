@@ -643,7 +643,7 @@ const listed = [...input.matchAll(/Tools: (\[.*\])/g)].at(-1)
 if (listed && name === 'claude') {
   let n = 0
   const rpc = async (method, params) => answerOf(await fetch(mcp, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++n, method, params }) }))
-  say({ type: 'system', subtype: 'init', session_id: `${name}-session`, model: 'fake' })
+  say({ type: 'system', subtype: 'init', session_id: `${name}-session`, model: process.env.FAKE_MODEL || 'fake' })
   const got = []
   for (const t of JSON.parse(listed[1])) {
     const id = `t${++n}`

@@ -272,9 +272,19 @@ function picturePaths(name: string, input: Record<string, unknown> = {}, raw = '
 // An agent that does nothing but wait for the subagents it has out.
 const waiting = (n: number) => (n ? `~Waiting for ${n > 1 ? `${n} subagents` : 'a subagent'}` : '~Thinking')
 
+// What a script called is on the last line of its answer (electron/room/scripts.ts). The person
+// sees it beside what the agent said the script does.
+const SCRIPT = /(?:^|__|\.)run_script$/
+const head = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
+function scriptDetail(input: Record<string, unknown>, raw: string) {
+  const calls = [...raw.matchAll(/\[\d+ calls?: ([\w ×,-]+)/g)].at(-1)?.[1]
+  // What the agent said is cut short, so that the tools stay in sight on the line.
+  return calls ? `${head(detail(input), 48)} (${head(calls.replace(/_/g, ' '), 160)})`.trimStart() : detail(input)
+}
+
 // The same, whatever the tool: work on the PC is told in words of its own, from what was asked for
 // or, once it is done, from what came of it.
-const worded = (name: string, input: Record<string, unknown> = {}, raw = '') => (isPc(name) ? pcDetail(name.replace(/^.*(?:__|\.)/, ''), input, raw) : detail(input))
+const worded = (name: string, input: Record<string, unknown> = {}, raw = '') => (isPc(name) ? pcDetail(name.replace(/^.*(?:__|\.)/, ''), input, raw) : SCRIPT.test(name) ? scriptDetail(input, raw) : detail(input))
 export function toAct(name: string, input: Record<string, unknown>, raw: string, failed: boolean): Act {
   let output = raw
   let exit: number | undefined
@@ -705,7 +715,7 @@ export function codex(model = '', base?: Meter, resumed = false) {
         const acts: Act[] = []
         if (it.type === 'command_execution') acts.push({ t: 'cmd', command: unwrap(it.command ?? ''), exit: it.exit_code ?? null, out: clip(it.aggregated_output ?? '', 1500) })
         if (it.type === 'file_change') for (const c of it.changes ?? []) acts.push({ t: 'edit', path: c.path, change: c.kind ?? 'edit' })
-        if (it.type === 'web_search' || it.type === 'mcp_tool_call') acts.push({ t: 'tool', name: it.type === 'web_search' ? 'web_search' : `${it.server}.${it.tool}`, detail: it.query ?? (it.server === 'wolfpack' ? worded(String(it.tool), it.arguments ?? {}, toolText(it.result?.content)) : ''), ok: it.status !== 'failed' })
+        if (it.type === 'web_search' || it.type === 'mcp_tool_call') acts.push({ t: 'tool', name: it.type === 'web_search' ? 'web_search' : `${it.server}.${it.tool}`, detail: it.query ?? (it.server === 'wolfpack' ? worded(String(it.tool), it.arguments ?? {}, toolText(it.result?.content ?? (it.tool === 'run_script' ? it.error?.message : ''))) : ''), ok: it.status !== 'failed' })
         if (acts.length) {
           const start = marks.get(it.id)
           turn.acts.push(...placed(acts, start?.mark ?? turn.text.length, start?.at))

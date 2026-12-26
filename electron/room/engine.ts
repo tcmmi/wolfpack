@@ -27,6 +27,7 @@ import type { PcTurn } from '../pc'
 import { rates } from '../../shared/prices'
 import { openaiImage, target } from '../images'
 import { kit, type Host } from './kit'
+import { savedScripts, scripted, Vault, type Runner } from './scripts'
 import { carry } from '../accounts'
 import { clearMemory, writeMemory } from './project'
 import { answer as answerRun, ask, askWhile, execute, kill, type Answer, type Ran } from '../shell'
@@ -55,6 +56,8 @@ type Hooks = {
   packs(): Pack[]
   // Tools from outside the room: the built-in browser and any MCP servers the person connected.
   tools?(who: string, workspace: string, access: Access, room: string): Tool[]
+  // Runs the scripts agents write to work connected tools, where they can reach nothing else.
+  scripts?: Runner
   // Tools that work the person's PC, held to the room's mode through the turn they are given, and
   // the room giving the PC back.
   pc?: { tools(t: PcTurn): Tool[]; leave(room: string): void }
@@ -201,6 +204,11 @@ export class Engine {
   private listTimer: NodeJS.Timeout | null = null
   private projectTimers = new Map<string, NodeJS.Timeout>()
   private warmth = new Map<string, Warmth>()
+  // What the placeholders in each room's scripts stand for, while Wolfpack runs.
+  private vaults = new Map<string, Vault>()
+  // The turns under way in each room, so that Stop ends what their scripts are doing at once, not
+  // only when their program has gone.
+  private underway = new Map<string, Set<AbortController>>()
   // Rooms stopped by a limit, waiting for the moment someone can carry on.
   private retries = new Map<string, { timer: NodeJS.Timeout; at: number }>()
   // Claims nobody proved, by room, checked without being asked once the work is over.
@@ -718,6 +726,7 @@ export class Engine {
     this.forgetTrim(room)
     this.asides.drop(room)
     this.cool(room)
+    this.vaults.delete(room)
     try { rmSync(outputs(room), { recursive: true, force: true }) } catch {}
     this.store.remove(room)
     this.hooks.canvas?.remove(room)
@@ -1061,6 +1070,9 @@ export class Engine {
     clearTimeout(this.retries.get(room)?.timer)
     this.retries.delete(room)
     this.due.delete(room)
+    // What a turn waits on ends before its program does: a script calls no more tools, and a
+    // question it has open goes.
+    for (const turn of this.underway.get(room) ?? []) turn.abort()
     for (const p of this.procs.get(room) ?? []) p.stop(this.closing)
     this.procs.get(room)?.clear()
     this.hooks.pc?.leave(room)
@@ -2263,8 +2275,21 @@ export class Engine {
     const pc = ctx.arena ? [] : this.hooks.pc?.tools(this.onPc(room, me, access, ctx)) ?? []
     // The canvas touches nothing in the folder, so it is lent in every mode. A crewmate that was only asked a question may look.
     const canvas = this.hooks.canvas?.tools({ room, who, name: me.short, folder: meta.workspace, turn: lt.id, arena: !!ctx.arena }, task.kind === 'answer') ?? []
-    const tools = this.hands && me.via === 'cli' && BORROWS.has(kindOf(who))
-      ? [...kit(lent(this.host(room, me, crew, access, inner))), ...pc, ...canvas, ...this.gated(room, who, access, (this.hooks.tools?.(who, meta.workspace, access, room) ?? []).filter((t) => meta.studio || !t.name.startsWith('expert_')))]
+    const saving = this.store.settings.saving ?? {}
+    // A question about a step goes with the turn it was for: a tool that crashed takes no answer.
+    // A script still running when the turn ends is stopped.
+    const over = new AbortController()
+    const lends = !!this.hands && me.via === 'cli' && BORROWS.has(kindOf(who))
+    const external = lends ? this.gated(room, who, access, (this.hooks.tools?.(who, meta.workspace, access, room) ?? []).filter((t) => meta.studio || !t.name.startsWith('expert_'))) : []
+    // Connected tools are worked through run_script, unless that is switched off, so their results
+    // stay in the script. sifted counts the characters that did.
+    const runner = saving.code === false ? undefined : this.hooks.scripts
+    const behind = runner ? [...new Set(external.flatMap((t) => (t.server ? [t.server] : [])))] : []
+    const vault = behind.length && saving.hide ? this.vaults.get(room) ?? new Vault() : undefined
+    if (vault) this.vaults.set(room, vault)
+    let sifted = 0
+    const tools = lends
+      ? [...kit(lent(this.host(room, me, crew, access, inner))), ...pc, ...canvas, ...(runner ? scripted(external, { runner, saved: savedScripts(this.store.dir, meta.workspace), signal: over.signal, hide: vault, one: access === 'ask', kept: (n) => { sifted += n } }) : external)]
       : []
     const http = me.via !== 'cli'
     // A model behind an API has no file tools of its own, so the room gives it some.
@@ -2272,11 +2297,10 @@ export class Engine {
     const fails = new Map<string, number>()
     const loop = this.store.settings.limits?.failures || 0
     let looped = ''
-    const system = protocol(meta, me, crew, access, pack, (http ? [...pc, ...canvas] : tools).map((t) => t.name), this.store.settings.habits, ctx.main ?? this.main(meta), meta.studio ? meta.design ?? [] : null, !!lt.helps)
+    const system = protocol(meta, me, crew, access, pack, (http ? [...pc, ...canvas] : tools).map((t) => t.name), this.store.settings.habits, ctx.main ?? this.main(meta), meta.studio ? meta.design ?? [] : null, !!lt.helps, behind)
     // A resumed session already has the protocol; it goes again only when it changed. The mark
     // is kept with the room, so restarting Wolfpack does not send every session its rules twice.
     const sent = createHash('sha1').update(system).digest('hex').slice(0, 16)
-    const saving = this.store.settings.saving ?? {}
     // Long test, build and install output is shortened on its way to Claude Code. Only where
     // commands already run without asking: the person is never shown a command they did not see.
     let cut = 0
@@ -2327,8 +2351,6 @@ export class Engine {
       if (a === 'always' && v.kind !== 'danger') memory.add(prefix(command))
       return a === 'deny' ? 'The person declined this command. Carry on without it, or ask them what to do instead.' : null
     }
-    // A question about a step goes with the turn it was for: a tool that crashed takes no answer.
-    const over = new AbortController()
     const heard = <A extends unknown[], T>(f: (...a: A) => T) => (...a: A) => askWhile(over.signal, () => f(...a))
     const guard = kindOf(who) === 'claude' ? heard(vet) : undefined
     const yes = this.consent(room, who, each)
@@ -2408,6 +2430,8 @@ export class Engine {
     const procs = this.procs.get(room) ?? new Set()
     this.procs.set(room, procs)
     procs.add(running)
+    const under = this.underway.get(room) ?? new Set<AbortController>()
+    this.underway.set(room, under.add(over))
     // A command line agent has no timeout of its own: after a long silence the person is asked, but
     // not while the turn is waiting for them.
     const quiet = me.via === 'cli' ? setInterval(() => {
@@ -2426,6 +2450,7 @@ export class Engine {
     } finally {
       clearInterval(quiet)
       over.abort()
+      under.delete(over)
       // Not after a stop: that ends the help too, and the next message should not wait for it.
       if ((this.gens.get(room) ?? 0) === ctx.gen) await Promise.allSettled(help)
       grant?.revoke()
@@ -2469,8 +2494,9 @@ export class Engine {
     if (r.usage.input + r.usage.output + r.usage.cached > 0) {
       // Command output Wolfpack shortened, in tokens at about four characters each. Without it the
       // agent would have read all of it. Memory that is not sent twice is not counted: without
-      // Wolfpack there would be none to send.
-      const lean: Partial<Usage> = { cut: Math.round(cut / 4) }
+      // Wolfpack there would be none to send. Tool results that stayed in a script are counted the
+      // same way.
+      const lean: Partial<Usage> = { cut: Math.round(cut / 4), sifted: Math.round(sifted / 4) }
       // A session the room kept cached past its lifetime: what it read beyond the part every
       // session shares would have been written again.
       // The shared part is taken at the most any new session has read of it, so this counts low.
@@ -2479,11 +2505,12 @@ export class Engine {
       const price = rates(kindOf(who), r.model ?? '', warm?.ttl)
       if (price) {
         lean.trimmed = (lean.cut ?? 0) * price.input
+        lean.scripted = (lean.sifted ?? 0) * price.input
         lean.warmed = (lean.held ?? 0) * (price.write - price.read)
       }
       // Only where Claude Code is known to ask for the hour when left alone.
       if (short && natural === 3600 && r.quick) lean.warmed = (lean.warmed ?? 0) + r.quick
-      for (const k of ['cut', 'held', 'trimmed', 'warmed'] as const) if (!lean[k]) delete lean[k]
+      for (const k of ['cut', 'held', 'trimmed', 'warmed', 'sifted', 'scripted'] as const) if (!lean[k]) delete lean[k]
       Object.assign(r.usage, lean)
       this.store.record(who, room, r.usage)
       this.hooks.emit('ledger', this.ledger())
@@ -2918,12 +2945,12 @@ export class Engine {
     if (access !== 'ask' && access !== 'workspace') return tools
     const yes = this.consent(room, who)
     return tools.map((t) => {
-      if (access === 'ask') return { ...t, run: async (args) => { await this.connected(yes, t.name); return t.run(args) } }
+      if (access === 'ask') return { ...t, run: async (args, whole) => { await this.connected(yes, t.name); return t.run(args, whole) } }
       if (t.name !== 'browser_open') return t
-      return { ...t, run: async (args) => {
+      return { ...t, run: async (args, whole) => {
         const host = siteOf(String(args.url ?? ''))
         if (host) await yes(`\u0000site:${host}`, '\u0000sites', `Open ${host} in the browser`, { kind: 'network', decision: 'ask', reason: 'opens a site on the internet' }, { text: 'Auto asks the first time the browser opens a site outside this computer. Allow this one?', always: 'Allow every site here' })
-        return t.run(args)
+        return t.run(args, whole)
       } }
     })
   }

@@ -50,6 +50,7 @@ import { Snapshots } from './snap'
 import { acknowledged, onTrouble, snapshot } from './trouble'
 import { Browser, type Device } from './browser'
 import { Toolbox } from './tools'
+import { Sandbox } from './sandbox'
 import { Store, type Cipher } from './store'
 import { cancelPull, pull, start } from './local'
 import { Limits } from './limits'
@@ -132,6 +133,8 @@ let pc: Pc | undefined
 let canvas: ReturnType<typeof makeCanvas> | undefined
 let browser: Browser
 let toolbox: Toolbox
+// Where the scripts agents write to work connected tools run.
+let sandbox: Sandbox | undefined
 let skillhub: SkillHub
 let updates: Updates | undefined
 // Drafts of the message boxes, kept here too, and the windows whose page was brought back after it died.
@@ -1108,7 +1111,8 @@ app.whenReady().then(async () => {
     agents: () => engine.agents.filter((a) => a.found && a.via === 'cli').map((a) => kindOf(a.id)),
   })
   canvas = makeCanvas(store.dir, __dirname, emit)
-  engine = new Engine(store, { emit, notify, looking, packs, tools, pc, canvas: { tools: (by, readOnly) => canvas!.tools(by, readOnly), mark: (r, e) => canvas!.mark(r, e), fork: (a, b, n) => canvas!.fork(a, b, n), remove: (r) => canvas!.remove(r), back: (r, e) => canvas!.back(r, e) }, skills: skillhub, turned: (who, u) => limits.turned(who, u), flow: (f) => flows?.put(f), paired: (id) => !!phone?.knows(id) }, hands, new Snapshots(join(app.getPath('userData'), 'checkpoints')))
+  sandbox = new Sandbox(() => readFileSync(join(__dirname, 'sandboxpage.js'), 'utf8'))
+  engine = new Engine(store, { emit, notify, looking, packs, tools, scripts: sandbox, pc, canvas: { tools: (by, readOnly) => canvas!.tools(by, readOnly), mark: (r, e) => canvas!.mark(r, e), fork: (a, b, n) => canvas!.fork(a, b, n), remove: (r) => canvas!.remove(r), back: (r, e) => canvas!.back(r, e) }, skills: skillhub, turned: (who, u) => limits.turned(who, u), flow: (f) => flows?.put(f), paired: (id) => !!phone?.knows(id) }, hands, new Snapshots(join(app.getPath('userData'), 'checkpoints')))
   listenPlan((id, windows) => limits.heard(engine.canon(id), windows))
   flows = new Flows(store, engine, { emit, notify })
   // A build of the person's own is not an install of Wolfpack.
@@ -1158,7 +1162,7 @@ app.whenReady().then(async () => {
 app.on('before-quit', (e) => {
   if (closing?.quit(e)) return
   if (farewell.size) { e.preventDefault(); void farewell.finishAll().finally(() => app.quit()); return }
-  leaving = true; drafts?.flush(); terminals?.stopAll(); awake.stop(); phone?.stop(); signins?.stopAll(); workshop?.stop(); engine?.stopAll(); limits?.stop(); models?.stop(); flows?.stop(); remote?.stop(); pc?.stop(); canvas?.stop(); toolbox?.stopAll(); store?.flush()
+  leaving = true; drafts?.flush(); terminals?.stopAll(); awake.stop(); phone?.stop(); signins?.stopAll(); workshop?.stop(); engine?.stopAll(); limits?.stop(); models?.stop(); flows?.stop(); remote?.stop(); pc?.stop(); canvas?.stop(); sandbox?.stop(); toolbox?.stopAll(); store?.flush()
 })
 app.on('will-quit', finishStops)
 app.on('window-all-closed', () => {

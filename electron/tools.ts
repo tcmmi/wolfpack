@@ -19,6 +19,8 @@ type Server = {
 const STARTUP = 90e3
 const CALL = 10 * 60e3
 const MAX_OUT = 60000
+// What a script is given of one result, which it has to cut down before any of it reaches an agent.
+const MAX_WHOLE = 5_000_000
 
 const keyOf = (tool: string, secret: string) => `tool:${tool}:${secret}`
 
@@ -168,13 +170,16 @@ export class Toolbox {
           description: `${t.name}: ${tool.description ?? tool.name}`.slice(0, 1000),
           input: {},
           schema: tool.inputSchema ?? { type: 'object', properties: {} },
-          run: async (args) => {
+          server: id,
+          run: async (args, whole) => {
             const live = this.servers.get(id)
             if (!live) throw new Error(`${t.name} is not running`)
             const r = await this.request(live, 'tools/call', { name: tool.name, arguments: args })
-            const text = (r.content ?? []).map((c: any) => (c.type === 'text' ? c.text : c.type === 'image' ? '[image]' : c.type === 'resource' ? c.resource?.text ?? '' : '')).join('\n')
+            const said = (r.content ?? []).map((c: any) => (c.type === 'text' ? c.text : c.type === 'image' ? '[image]' : c.type === 'resource' ? c.resource?.text ?? '' : '')).join('\n')
+            const text = said || (r.structuredContent ? JSON.stringify(r.structuredContent) : '')
             if (r.isError) throw new Error(text || `${t.name} reported an error`)
-            return text.length > MAX_OUT ? text.slice(0, MAX_OUT) + '\n… (cut)' : text || 'Done.'
+            const most = whole ? MAX_WHOLE : MAX_OUT
+            return text.length > most ? text.slice(0, most) + '\n… (cut)' : text || 'Done.'
           },
         })
       }

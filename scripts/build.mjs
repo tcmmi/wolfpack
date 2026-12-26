@@ -15,6 +15,8 @@ export async function electron() {
   await esbuild({ ...node, entryPoints: ['electron/room/standin.ts'], outfile: 'out/standin.cjs' })
   // What the canvas's hidden pages run to clean and edit documents, loaded into them by electron/canvas/page.ts.
   await esbuild({ entryPoints: ['electron/canvas/inpage.ts'], outfile: 'out/canvaspage.js', bundle: true, format: 'iife', platform: 'browser', logLevel: 'warning' })
+  // What the window an agent's script runs in is given (electron/sandbox/index.ts).
+  await esbuild({ entryPoints: ['electron/sandbox/inpage.ts'], outfile: 'out/sandboxpage.js', bundle: true, format: 'iife', platform: 'browser', logLevel: 'warning' })
   vendor()
   origin()
 }

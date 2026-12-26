@@ -19,7 +19,10 @@ export type Tool = {
   schema?: Record<string, unknown>
   // Listed to the agent from the start, never behind a search for tools it has to run first.
   always?: boolean
-  run(args: Record<string, unknown>): Promise<Reply>
+  // The connected server a tool comes from, which puts it behind run_script (room/scripts.ts).
+  server?: string
+  // whole: a script is calling, which gets the result uncut.
+  run(args: Record<string, unknown>, whole?: boolean): Promise<Reply>
 }
 
 type Rpc = { jsonrpc: '2.0'; id?: string | number | null; method?: string; params?: any }

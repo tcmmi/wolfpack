@@ -232,9 +232,11 @@ export function addUsage(a: Usage, b: Partial<Usage>) {
   if (b.premium) a.premium = (a.premium ?? 0) + b.premium
   if (b.cut) a.cut = (a.cut ?? 0) + b.cut
   if (b.held) a.held = (a.held ?? 0) + b.held
+  if (b.sifted) a.sifted = (a.sifted ?? 0) + b.sifted
   if (b.spared) a.spared = (a.spared ?? 0) + b.spared
   if (b.trimmed) a.trimmed = (a.trimmed ?? 0) + b.trimmed
   if (b.warmed) a.warmed = (a.warmed ?? 0) + b.warmed
+  if (b.scripted) a.scripted = (a.scripted ?? 0) + b.scripted
   if (b.pings) a.pings = (a.pings ?? 0) + b.pings
   if (b.unpriced) a.unpriced = (a.unpriced ?? 0) + b.unpriced
   return a
@@ -650,7 +652,7 @@ export class Store {
     const days = Array.from({ length: DAYS }, (_, i) => {
       // By the calendar, not in steps of 24 hours, which land an hour off after the clocks change.
       const d = new Date(day.getFullYear(), day.getMonth(), day.getDate() - (DAYS - 1 - i))
-      return { day: localDay(d), start: d.getTime(), cost: 0, tokens: 0, input: 0, cached: 0, output: 0, unpriced: 0, saved: 0, gross: 0, cut: 0, held: 0, trimmed: 0, warmed: 0, pings: 0 }
+      return { day: localDay(d), start: d.getTime(), cost: 0, tokens: 0, input: 0, cached: 0, output: 0, unpriced: 0, saved: 0, gross: 0, cut: 0, held: 0, sifted: 0, trimmed: 0, warmed: 0, scripted: 0, pings: 0 }
     })
     // Today and the six days before it, the same days the charts show.
     const week = days[DAYS - 7].start
@@ -687,6 +689,8 @@ export class Store {
         slot.held += row.usage.held ?? 0
         slot.trimmed += row.usage.trimmed ?? 0
         slot.warmed += row.usage.warmed ?? 0
+        slot.sifted += row.usage.sifted ?? 0
+        slot.scripted += row.usage.scripted ?? 0
         slot.pings += row.usage.pings ?? 0
       }
     }

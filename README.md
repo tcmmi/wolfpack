@@ -200,7 +200,7 @@ A room is a task with its own crew and folder. If you don’t pick a folder, Wol
 | **Second tries** | Rewind takes the folder back to where it was before a message. A room can also be forked, replayed or exported. |
 | **Built in** | A browser your agents can use while you watch, a terminal, your files, and git with commits, pushes and pull requests. |
 | **Packs** | A pack is a small JSON file with a brief for the crew, ideas to start from and checks to run. [docs/packs.md](docs/packs.md) shows how to write your own. |
-| **Savings** | What Wolfpack saved you and what that cost. It orders each request so the provider can reuse what it read last time, and shortens long test and build output before an agent reads it. |
+| **Savings** | What Wolfpack saved you and what that cost. It orders each request so the provider can reuse what it read last time, shortens long test and build output before an agent reads it, and has agents work connected tools with short scripts, so only the answer comes back. |
 
 ### What agents may do
 

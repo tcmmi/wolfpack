@@ -10,7 +10,7 @@ import { IconClose } from '../ui/icons'
 import { cash, own } from '../lib/saved'
 import type { View } from '../App'
 
-const zero = (): Required<Pick<Usage, 'input' | 'output' | 'cached' | 'cost' | 'gross' | 'premium' | 'cut' | 'trimmed' | 'warmed' | 'pings' | 'unpriced'>> => ({ input: 0, output: 0, cached: 0, cost: 0, gross: 0, premium: 0, cut: 0, trimmed: 0, warmed: 0, pings: 0, unpriced: 0 })
+const zero = (): Required<Pick<Usage, 'input' | 'output' | 'cached' | 'cost' | 'gross' | 'premium' | 'cut' | 'sifted' | 'trimmed' | 'warmed' | 'scripted' | 'pings' | 'unpriced'>> => ({ input: 0, output: 0, cached: 0, cost: 0, gross: 0, premium: 0, cut: 0, sifted: 0, trimmed: 0, warmed: 0, scripted: 0, pings: 0, unpriced: 0 })
 const total = (r: Record<string, Usage> | undefined) => Object.values(r ?? {}).reduce((a, u) => {
   for (const k of Object.keys(a) as (keyof typeof a)[]) a[k] += u[k] ?? 0
   return a
@@ -33,7 +33,7 @@ export function Savings({ go }: { go: (v: View) => void }) {
   const last7 = days.slice(-7)
   const [card, setCard] = useState<string | null>(null)
   const mine = own(week)
-  const gained = week.trimmed + week.warmed
+  const gained = week.trimmed + week.scripted + week.warmed
 
   const crew = Object.entries(ledger?.week ?? {})
     .map(([id, u]) => ({ a: agents.find((x) => x.id === id), id, u }))
@@ -76,7 +76,7 @@ export function Savings({ go }: { go: (v: View) => void }) {
         <div className="stats rise" style={{ '--i': 1 } as CSSProperties}>
           <Figure label="Saved by Wolfpack" value={cash(mine)} series={last7.some((d) => own(d) < 0) ? undefined : last7.map(own)}
             line={week.pings > 0 ? `${cash(gained)} saved, ${cash(week.pings)} spent` : undefined}
-            info="Command output Wolfpack shortened, and cache time it managed, with what that cost taken off. It can go below zero. Your agents' own caching is not in it: they do that with or without Wolfpack." />
+            info="Command output Wolfpack shortened, tool results that stayed in scripts, and cache time it managed, with what that cost taken off. It can go below zero. Your agents' own caching is not in it: they do that with or without Wolfpack." />
           <Figure label="Used, at list prices" value={cash(week.cost)} series={last7.map((d) => d.cost)}
             line={week.unpriced > 0 ? `plus ${tokens(week.unpriced)} tokens without a price` : undefined}
             info="What the tokens your agents used would cost at API list prices. Claude Code reports this itself. Codex tokens are priced with OpenAI's rate card." />
@@ -93,6 +93,10 @@ export function Savings({ go }: { go: (v: View) => void }) {
             <div className="sv-row">
               <span className="sv-how"><b>Shortened command output</b><small>{week.cut > 0 ? `About ${tokens(week.cut)} tokens of long test, build and install output cut before Claude Code read them` : saving.trim === false ? 'Turned off in Settings' : 'Nothing to shorten in the last 7 days'}</small></span>
               <span className="sv-num">{cash(week.trimmed)}</span><span className="sv-num sv-dim">$0.00</span><span className="sv-num">{cash(week.trimmed)}</span>
+            </div>
+            <div className="sv-row">
+              <span className="sv-how"><b>Scripts over connected tools</b><small>{week.sifted > 0 ? `About ${tokens(week.sifted)} tokens of tool results stayed in scripts instead of reaching your agents` : saving.code === false ? 'Turned off in Settings' : 'Nothing kept back by a script in the last 7 days'}</small></span>
+              <span className="sv-num">{cash(week.scripted)}</span><span className="sv-num sv-dim">$0.00</span><span className="sv-num">{cash(week.scripted)}</span>
             </div>
             <div className="sv-row">
               <span className="sv-how"><b>Managed cache time</b><small>{saving.warm === false ? 'Turned off in Settings' : 'Rooms read again just before their cache ran out, and shorter caches for flows and crewmates'}</small></span>
@@ -158,8 +162,8 @@ export function Savings({ go }: { go: (v: View) => void }) {
             <dd>Its tokens at OpenAI’s Codex rate card, where 1,000 credits are $40, the same as the API price. Fast mode costs more and is not reported, so it is not in it.</dd>
             <dt>Other agents</dt>
             <dd>Only what they report. An agent or a model without a known price shows its tokens and no dollars.</dd>
-            <dt>Shortened output</dt>
-            <dd>The one estimate here: what was cut is counted in characters, at about four to a token, and priced as new input.</dd>
+            <dt>Shortened output and scripts</dt>
+            <dd>The estimates here: what was cut, and the tool results a script kept back, are counted in characters, at about four to a token, and priced as new input.</dd>
             <dt>Your agents’ own caching</dt>
             <dd>Not counted as saved. Claude Code and Codex always cache.{week.gross > 0 && ` For scale: read as new, this week’s cached tokens would have cost ${cash(week.gross)} more${week.premium > 0 ? `, and storing them cost ${cash(week.premium)}` : ''}.`}</dd>
             <dt>Not included</dt>

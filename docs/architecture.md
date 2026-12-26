@@ -33,6 +33,8 @@ electron/
   skillhub.ts       where skills come from and where they go: directories, GitHub, checks, installing
   room/context.ts   what each agent is sent (the conversation or a briefing), ordered for prompt caching
   room/trim.ts      long command output cut to its start, its end and the lines that look like problems
+  room/scripts.ts   connected tools behind run_script: what a script calls, gets and gives back
+  sandbox/          the hidden window such a script runs in, with no way out but the tools
   room/proof.ts     claims checked against the command history
 shared/             types, prices, routing and plan parsing used by both sides
   logo.ts           the lines of the logo; scripts/brand.mjs draws every icon and picture from them
@@ -233,10 +235,12 @@ The Workshop is a copy of this source in the app's data folder, on a branch call
 
 ## Saving
 
-Two things Wolfpack does lower what a turn costs. Each is counted on its own turn in the ledger, with what it cost taken off. What an agent's own prompt caching saves is not counted as a saving of Wolfpack.
+Three things Wolfpack does lower what a turn costs. Each is counted on its own turn in the ledger, with what it cost taken off. What an agent's own prompt caching saves is not counted as a saving of Wolfpack.
 
 - **Shortened command output.** `hands.ts` answers a Claude Code hook before each command. A command that only logs and ends by itself, such as a test run, a build or an install, runs with its output going to a file, and `room/trim.ts` keeps the start, the end and the lines that look like problems. The agent gets that and the path of the file. Commands that print content, such as `cat`, `git diff` or a search, are never touched. Neither is a dev server or a watcher, or any command in Plan or Ask.
 - **Cache lifetime.** Claude Code on a subscription stores its cache for an hour, which costs twice the input price to write. A session nobody is waiting on, a flow or a crewmate called for one job, stores for five minutes at 1.25 times instead. The lifetime is chosen when a session starts and kept, because a request asking for one lifetime does not find entries written for the other. For a session a person talks to, the engine reads it once more just before its cache runs out, in a copy of the session that is thrown away, so the next message finds it cached. The reads for one pause never add up to more than a fifth of what a cold start would cost.
+- **Scripts over connected tools.** Instead of the tools of the connected MCP servers, an agent is lent two, `find_tools` and `run_script` (`room/scripts.ts`), after Anthropic's [Code execution with MCP](https://www.anthropic.com/engineering/code-execution-with-mcp). The script calls the tools itself, as in `await tools.github_list_issues({ ... })`, and only what it returns or logs reaches the agent, so a long result is filtered, counted or passed into the next call without being read. It runs in a worker inside a hidden window of its own (`sandbox/`): a session that cancels every request, a policy that allows no connection, no Node, no app API and no storage. `test/sandbox.ts` tries the ways out. The script reaches the tools it was given and nothing else, and every call goes through the room's mode, so Ask still asks. Stop ends it at once, a question still open when it ends is withdrawn, and the step in the chat names the tools it called. One that worked can be kept for the folder, in `scripts/` in the data folder. With **Hide emails and phone numbers** on, what a script hands back shows placeholders and the connected tools and the browser get the real values; what they stand for is kept in memory only. Switched off in Settings, the connected tools are lent as they are. Agents behind an API are lent no connected tools either way.
+
 A resumed session also gets only what changed: not its own turns, what its tools brought back during them or the notes it saved, and a crewmate gets a briefing instead of the conversation. That is not counted, since without Wolfpack there would be no such memory to send.
 
 Where the numbers come from:
@@ -244,7 +248,7 @@ Where the numbers come from:
 - **Tokens** are what the agent reports for the turn. A turn that was stopped or hit a limit ends without a report, so `agents/log.ts` reads it from the log Claude Code or Codex keeps. The same goes for a resumed session whose running totals do not fit the last ones on file.
 - **Dollars** are API list prices. Claude Code reports its own; Codex tokens are priced with OpenAI's rate card in `shared/prices.ts`. A model or an agent without a known price has tokens and no dollars, and the pages say so. Nothing is priced after the fact.
 - **Served from cache** is cached input divided by all input, as reported.
-- **The one estimate** is shortened output, at four characters to a token.
+- **The estimates** are shortened output and what a script kept back, at four characters to a token, priced as new input. For one script no more than 400,000 characters count, about half of what an agent can hold.
 
 `npm run bench` runs the same tasks in plain Claude Code and in a room and prints what each cost. It uses real agents and real usage.
 

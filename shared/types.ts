@@ -67,9 +67,11 @@ export type ModelNews = ModelEntry & { agent: string; at: number; told?: boolean
 export type Usage = {
   input: number; output: number; cached: number; cost: number; written?: number; saved?: number; gross?: number; kept?: number; ttl?: number; premium?: number; v?: 2
   // What Wolfpack itself did, in tokens: cut is command output shortened before it reached the
-  // context, held is a session read from a cache Wolfpack kept warm past its lifetime.
+  // context, held is a session read from a cache Wolfpack kept warm past its lifetime, sifted is
+  // what connected tools answered that stayed in a script (electron/room/scripts.ts).
   cut?: number
   held?: number
+  sifted?: number
   // Tokens of turns that came without a price: an agent that reports no cost, or a model that is
   // not on a price list Wolfpack knows. Worked out when the ledger is read, never stored.
   unpriced?: number
@@ -81,6 +83,7 @@ export type Usage = {
   spared?: number
   trimmed?: number
   warmed?: number
+  scripted?: number
   // Dollars spent keeping caches warm. Already part of cost.
   pings?: number
 }
@@ -492,10 +495,12 @@ export type Settings = {
   habits?: string[]
   dismissed?: string[]
   autoUpdate?: boolean
-  // Saving, each on unless set to false, except lean which is off unless set: trim shortens long
-  // command output, warm keeps a room's cache from running out, lean starts Claude Code with the
-  // room's own tools only, leaving out the MCP servers set up outside Wolfpack.
-  saving?: { trim?: boolean; warm?: boolean; lean?: boolean }
+  // Saving, each on unless set to false, except lean and hide which are off unless set: trim
+  // shortens long command output, warm keeps a room's cache from running out, lean starts Claude
+  // Code with the room's own tools only, leaving out the MCP servers set up outside Wolfpack, code
+  // has agents work connected tools with scripts, and hide shows them emails and phone numbers in
+  // what scripts return as placeholders.
+  saving?: { trim?: boolean; warm?: boolean; lean?: boolean; code?: boolean; hide?: boolean }
   // How hard each agent thinks, for the CLIs that take it. Unset leaves the agent's own default.
   effort?: Record<string, string>
   // Prompt optimization, off by default: `on` alone switches it on (Settings), and only then
@@ -564,7 +569,7 @@ export type Flow = {
 export type FlowState = { flow: string; room: string; step: number; of: number }
 
 export type Ledger = { today: Record<string, Usage>; week: Record<string, Usage>; arena: Record<string, number>; ratings: Ratings; days: Day[]; rooms: Record<string, Usage> }
-export type Day = { day: string; cost: number; tokens: number; input: number; cached: number; saved: number; gross: number; output?: number; unpriced?: number; kept?: number; cut?: number; held?: number; spared?: number; trimmed?: number; warmed?: number; pings?: number }
+export type Day = { day: string; cost: number; tokens: number; input: number; cached: number; saved: number; gross: number; output?: number; unpriced?: number; kept?: number; cut?: number; held?: number; sifted?: number; spared?: number; trimmed?: number; warmed?: number; scripted?: number; pings?: number }
 
 export type Hit = { room: string; roomName: string; event?: string; text: string }
 

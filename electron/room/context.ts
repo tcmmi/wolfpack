@@ -31,11 +31,15 @@ const TOOL_LINES: Record<string, string> = {
   find_skills: 'find_skills sends the crew out to find agent skills the person asks for.',
 }
 
-// Connected MCP servers are named after their id: "github_create_issue" comes from GitHub.
-const connected = (tools: string[]) => {
-  const own = new Set([...Object.keys(TOOL_LINES), 'room_memory', 'update_plan'])
+// Connected MCP servers are named after their id: "github_create_issue" comes from GitHub. The tools
+// of those in scripted are worked through run_script and are not on the list.
+const connected = (tools: string[], scripted: string[]) => {
+  const own = new Set([...Object.keys(TOOL_LINES), 'room_memory', 'update_plan', 'find_tools', 'run_script'])
   const groups = new Set(tools.filter((t) => !own.has(t) && !/^(?:browser|pc|canvas)_/.test(t)).map((t) => t.split('_')[0]))
-  return groups.size ? `Connected tools from: ${[...groups].join(', ')}. Use them when they fit better than guessing.` : ''
+  return [
+    groups.size ? `Connected tools from: ${[...groups].join(', ')}. Use them when they fit better than guessing.` : '',
+    scripted.length ? `Connected tools from: ${scripted.join(', ')}. You work them with run_script: a short script calls them, and only what it returns or logs comes back to you. find_tools gives their arguments. Use them when they fit better than guessing.` : '',
+  ].filter(Boolean).join(' ')
 }
 
 // The rules an agent works by. They come first in everything it is sent and depend only on what
@@ -44,8 +48,8 @@ const connected = (tools: string[]) => {
 // person may change at any time, is left out for that reason.
 // studio is the list of the project's own design files when Studio is on, and null when it is off.
 // helping: the agent answers another one or does a job for it, so the plan beside the room is not
-// its own to keep.
-export function protocol(meta: RoomMeta, me: AgentInfo, crew: AgentInfo[], access: Access, pack?: Pack, tools: string[] = [], habits: string[] = [], main = meta.crew[0], studio: string[] | null = null, helping = false) {
+// its own to keep. scripted names the connected servers whose tools it works with run_script.
+export function protocol(meta: RoomMeta, me: AgentInfo, crew: AgentInfo[], access: Access, pack?: Pack, tools: string[] = [], habits: string[] = [], main = meta.crew[0], studio: string[] | null = null, helping = false, scripted: string[] = []) {
   const rules = habitRules(habits)
   const others = crew.filter((a) => a.id !== me.id)
   const mates = others.map((a) => `- @${a.id}  ${a.short} (${a.maker}): ${a.good}${a.tools ? '' : '. Text only, no files or commands'}`)
@@ -53,7 +57,7 @@ export function protocol(meta: RoomMeta, me: AgentInfo, crew: AgentInfo[], acces
   const alone = !mates.length
   const leads = main === me.id
   // propose_flow is described once, with the rest of Wolfpack, which only the agent leading hears.
-  const borrowed = [...tools.filter((t) => !(leads && t === 'propose_flow')).map((t) => TOOL_LINES[t]).filter(Boolean), connected(tools)].filter(Boolean)
+  const borrowed = [...tools.filter((t) => !(leads && t === 'propose_flow')).map((t) => TOOL_LINES[t]).filter(Boolean), connected(tools, scripted)].filter(Boolean)
   // Some list a server's tools under the server's name. Claude Code may keep them behind a search,
   // Antigravity calls those it does not list through one tool for them all.
   const front = lentAs(me)

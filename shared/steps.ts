@@ -38,6 +38,7 @@ const VERBS: Record<string, string> = {
   ToolSearch: 'Loading tools', ask_person: 'Waiting for your answer', ask_crewmate: 'Asking a crewmate', bring_in: 'Bringing in a crewmate', remember: 'Saving to room memory', room_memory: 'Reading room memory',
   pc_open: 'Opening', pc_look: 'Looking at', pc_do: 'Using the PC:',
   search_skills: 'Searching for', read_skill: 'Reading the skill', hand_in: 'Handing in', find_skills: 'Sending the crew out for skills',
+  run_script: 'Running a script:', find_tools: 'Looking up tools:',
   SendMessage: 'Writing to', manage_task: 'Checking on a command', schedule: 'Setting a timer', invoke_subagent: 'Sending off a subagent', define_subagent: 'Preparing a subagent', manage_subagents: 'Checking on its subagents', propose_flow: 'Suggesting a flow', expert_look: 'Looking at', expert_audit: 'Auditing', expert_states: 'Checking hover and focus on', expert_view: 'Viewing',
 }
 const QUIET = new Set(['TodoWrite', 'update_steps', 'update_plan', 'ToolSearch', 'ask_person', 'ask_crewmate', 'bring_in', 'remember', 'room_memory', 'propose_flow', 'find_skills'])
@@ -63,7 +64,11 @@ export function stepOf(now: string): Step {
   if (s.startsWith('make_image')) return { verb: 'Waiting for the image', text: '' }
   const [tool, ...rest] = s.split(' ')
   const verb = VERBS[tool]
-  if (verb) return { verb, text: QUIET.has(tool) ? '' : /^(?:read_skill|hand_in)$/.test(tool) ? skillAt(rest.join(' ')) : short(rest.join(' ')) }
+  if (verb) {
+    const text = QUIET.has(tool) ? '' : /^(?:read_skill|hand_in)$/.test(tool) ? skillAt(rest.join(' ')) : short(rest.join(' '))
+    // A verb that leads up to something drops its colon when there is nothing to name.
+    return { verb: text ? verb : verb.replace(/:$/, ''), text }
+  }
   // Another server's tool, mcp__github__create_issue: "Using github create issue".
   const mcp = tool.match(/^mcp__(.+?)__(.+)$/)
   if (mcp) return { verb: `Using ${mcp[1]}`, text: mcp[2].replace(/_/g, ' ') }
@@ -135,6 +140,9 @@ export function didOf(a: Act, folder = ''): Did {
   const name = a.name.replace(/^mcp__wolfpack__|^wolfpack\./, '')
   // What was done on the PC comes in words already: “clicked Play, typed hello”.
   if (name === 'pc_do') { const [verb, ...rest] = (a.detail || 'used the PC').split(' '); return { kind: 'pc', verb: verb.replace(/^./, (c) => c.toUpperCase()), text: rest.join(' '), ...end } }
+  // A script says what it did in its description, and a lookup what it asked for.
+  const script = name === 'run_script' ? 'Ran a script' : name === 'find_tools' ? 'Looked up tools' : ''
+  if (script) return { kind: 'use', verb: a.detail ? `${script}:` : script, text: a.detail ?? '', ...end }
   const known = DID.find(([re]) => re.test(name))
   if (known) return { kind: known[1], verb: known[2], text: known[1] === 'read' || /^(?:Looked through|Tried to change)$/.test(known[2]) ? place(a.detail ?? '', folder) : /^(?:skill|hand)$/.test(known[1]) ? skillAt(a.detail ?? '') : a.detail ?? '', ...end }
   // Another server's tool, mcp__github__create_issue or github.create_issue.
