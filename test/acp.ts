@@ -38,7 +38,8 @@ function standIn(signed: Name[] = NAMES, there: string[] = NAMES) {
   resetPath()
   return root
 }
-const calls = () => (existsSync(process.env.FAKE_LOG!) ? readFileSync(process.env.FAKE_LOG!, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []) as any[]
+// Read while it is written: a line counts once its end is there, and a file just made has none.
+const calls = () => (existsSync(process.env.FAKE_LOG!) ? readFileSync(process.env.FAKE_LOG!, 'utf8').split('\n').slice(0, -1).filter(Boolean).map((l) => JSON.parse(l)) : []) as any[]
 
 type Say = Extract<Event, { kind: 'say' }>
 async function inRoom(t: TestContext, who: Name, access: Access, steps: object[], o: { reply?: (asked: string) => 'yes' | 'always' | 'deny'; flow?: boolean; stop?: number; crew?: string[]; silent?: boolean } = {}) {
