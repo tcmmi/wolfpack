@@ -76,6 +76,8 @@ const flag = (c: Call, f: string) => c.args[c.args.indexOf(f) + 1]
 
 test('hunt: everyone looks somewhere else, what they hand in is checked, the main agent puts it in order', async (t) => {
   const r = await crewRoom(t, ['claude', 'codex', 'opencode', 'agy'], ['claude', 'codex', 'my-opencode', 'antigravity'])
+  // A step takes longer than the 40 ms the room gathers news for, so none is missed on a fast computer.
+  process.env.FAKE_WORK = '60'
   r.engine.send(r.id, '/skills seo audits, pdf forms', 'full')
   await r.until('nobody went out', () => (r.engine.live(r.id).hunt?.scouts.length ?? 0) === 4)
   assert.equal(r.engine.summaries()[0].busy, true)
