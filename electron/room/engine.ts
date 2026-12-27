@@ -5,17 +5,18 @@ import { phoneAccess } from '../../shared/phone'
 import { sentence, STOPPED } from '../../shared/steps'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import type { Access, Act, AgentInfo, Block, DecideAction, Event, Flow, Hit, Hunt, Inside, InstalledSkill, Live, LiveRun, LiveTurn, ModelEntry, Pack, PlanStep, Queued, RoomMeta, RoomSummary, Skill, Span, SubChat, Usage, Wait, Waiting } from '../../shared/types'
 import { asks, plan, ticked, worked } from '../../shared/plan'
 import { classify } from '../../shared/route'
 import { clean, tidy } from '../../shared/clean'
 import { placer } from '../../shared/weave'
 import { isNetwork, wallWhy } from '../../shared/wall'
-import { askedWith, asksPerson, asksWords, closing, failedRun, isCheck, isHandOver, openChecks, openNeeds, quietRun, seriesAt, type Asking, type Decide, type Question } from '../../shared/needs'
+import { askedWith, asksPerson, asksWords, closing, failedRun, firstOf, isCheck, isHandOver, onCard, openChecks, openNeeds, quietRun, seriesAt, toCrew, type Asking, type Decide, type Question } from '../../shared/needs'
 import { DESIGN_SOURCES, DIRECTION, directionGist, spark, studioChecks } from '../../shared/studio'
 import { describe as schedule } from '../../shared/flow'
 import { asked, careful, firstOrder, huntOf, outcome, told } from '../../shared/hunt'
+import { ASKED, outcome as fits, setupOf } from '../../shared/setup'
 import { detect, fitModel, goesOut, homeOf, kindOf, knowPrices, listedFor, run, sellsMany, sweepTurns, type Result, type Running } from '../agents'
 import { briefOf, optPrompt, rankOptimizers, tierOf, worthResearch, OPT_SYSTEM, type OptCandidate, type OptPick } from '../../shared/promptopt'
 import { agyGate, agyOnly, type AgyRoom } from '../agents/agy'
@@ -41,6 +42,7 @@ import { neatMessage } from '../../shared/git'
 import { briefing, line, prompt, protocol } from './context'
 import { Asides } from '../aside'
 import { research, stackOf, type Job, type Out, type Trip } from './hunt'
+import { lookThrough, projectOf } from '../setup'
 import { check, PUSHED, pushState, suggest } from './proof'
 import { binsOf, instead, reach, refusals, REFUSED, shims, type Reach } from './reach'
 import type { By as CanvasBy } from '../canvas/tools'
@@ -751,7 +753,14 @@ export class Engine {
   setWorkspace(room: string, workspace: string) {
     // With Expert on, the new folder's own design files lead from now on.
     this.cool(room)
-    this.store.update(room, (m) => { m.workspace = workspace; m.sessions = {}; if (m.studio) m.design = designFiles(workspace) })
+    this.store.update(room, (m) => {
+      // A name that only says which project was set up does not hold for another one.
+      const named = m.name === settingUp(m) && !firstOf(this.store.events(room))
+      m.workspace = workspace
+      if (named && m.name !== settingUp(m)) m.name = 'New room'
+      m.sessions = {}
+      if (m.studio) m.design = designFiles(workspace)
+    })
     this.hooks.emit('room:meta', this.store.room(room))
     this.list()
   }
@@ -761,13 +770,16 @@ export class Engine {
     if (!meta) return null
     const events = this.store.events(room)
     const cut = events.findIndex((e) => e.id === at)
+    const kept = events.slice(0, cut < 0 ? events.length : cut + 1)
     const copy: RoomMeta = {
-      ...structuredClone(meta), ...LEFT_BEHIND, id: uid(), name: `${meta.name}, fork`, created: Date.now(), updated: Date.now(),
+      // A room that so far only set a project up is named by its first message, and so is its fork.
+      ...structuredClone(meta), ...LEFT_BEHIND, id: uid(), name: meta.name === settingUp(meta) && !firstOf(events) ? meta.name : `${meta.name}, fork`, created: Date.now(), updated: Date.now(),
       sessions: {}, seen: {}, heard: {}, forkedFrom: { room, event: at }, project: undefined, flow: undefined,
     }
-    this.store.create(copy, events.slice(0, cut < 0 ? events.length : cut + 1))
+    if (!firstOf(kept)) copy.blocks = copy.blocks.filter((b) => b.id !== 'brief')
+    this.store.create(copy, kept)
     this.store.copySubs(room, copy.id)
-    this.hooks.canvas?.fork(room, copy.id, cut < 0 ? undefined : events.slice(cut + 1).find((e) => e.kind === 'you')?.id)
+    this.hooks.canvas?.fork(room, copy.id, cut < 0 ? undefined : events.slice(cut + 1).find(toCrew)?.id)
     this.list()
     return copy
   }
@@ -805,12 +817,11 @@ export class Engine {
       const meta = this.store.room(room)
       if (!meta || from < 0) throw new Error('That message is gone')
       const removed = events.slice(from)
-      const first = removed[0] as Extract<Event, { kind: 'you' }>
       // The rewind's own note stays: its Undo belongs to the chat that goes on.
       const note = o.restore ? removed.findLast((e): e is Extract<Event, { kind: 'note' }> => e.kind === 'note' && !!e.undo) : undefined
       after = removed.slice(1).filter((e) => e.kind === 'you' || e.kind === 'say' || e.kind === 'hands').length
       const ids = new Set(removed.map((e) => e.id))
-      const lead = events.slice(0, from).some((e) => e.kind === 'you')
+      const lead = firstOf(events), goes = !!lead && removed.includes(lead)
       const was = structuredClone({ name: meta.name, sessions: meta.sessions, seen: meta.seen, heard: meta.heard, blocks: meta.blocks, checkpoints: meta.checkpoints, unsaved: meta.unsaved, running: meta.running, cut: meta.cut, cutoff: meta.cutoff, queue: meta.queue, autos: meta.autos, ended: meta.ended })
       const forgotten = this.forgotten(events, removed)
       const chats = chatsOf(removed, events.slice(0, from))
@@ -832,8 +843,9 @@ export class Engine {
         m.checkpoints = m.checkpoints?.filter((c) => !ids.has(c.event))
         m.unsaved = m.unsaved?.filter((c) => !ids.has(c.event))
         m.blocks = forgotten(m.blocks)
-        // The room's name came from this message: the new one names it.
-        if (!lead && m.name === title(first.text)) m.name = 'New room'
+        // What the room is for and its name came from a message that goes: the new one says both.
+        if (goes) m.blocks = m.blocks.filter((b) => b.id !== 'brief')
+        if (goes && m.name === title(lead.text)) m.name = 'New room'
       })
       this.hooks.emit('room:splice', { room, remove: [...ids], add: [] })
       this.hooks.emit('room:meta', this.store.room(room))
@@ -1140,11 +1152,12 @@ export class Engine {
     // message if the room switches it off later) only counts while the person enabled it there.
     const opt = this.store.settings.promptOpt?.on === true && ((typeof opts === 'boolean' ? undefined : opts.opt) ?? meta.optimize ?? false)
     // An agent holding its turn for an answer gets what the person types next, unless that is a
-    // command, is for someone else, or was sent with Send now, which stops the agent instead. A
-    // paired phone answers through the card, since its message can be older than the question.
-    const needs = huntOf(text)
+    // command, is for someone else, or was sent with Send now, which stops the agent instead. What a
+    // button on something else in the room asks waits its turn. A paired phone answers through the
+    // card, since its message can be older than the question.
+    const needs = huntOf(text), fit = setupOf(text)
     const open = [...this.asking].find(([, q]) => q.room === room)
-    if (open && !now && !phone && from !== 'flow' && !text.startsWith('!') && !needs) {
+    if (open && !now && !phone && from !== 'flow' && !about && !text.startsWith('!') && !needs && !fit) {
       const to = addressed(text, this.agents.filter((a) => a.ready))
       if (!to.length || to.includes(open[1].who)) return this.answered(room, open[0], [text.trim(), files?.length ? `Attached: ${files.join(', ')}` : ''].filter(Boolean).join('\n'), access, phone)
     }
@@ -1165,7 +1178,8 @@ export class Engine {
       if (command) this.enqueue(room, () => this.shell(room, 'you', command, access))
       return
     }
-    if (needs) return this.seek(room, meta, needs, { from, sent })
+    if (needs) return this.seek(room, meta, needs, { from, about, sent })
+    if (fit) return this.fit(room, meta, { from, sent })
     const m = this.record(room, meta, { text, arena, files, from, about, sent })
     return this.enqueue(room, (gen) => this.answer(room, m.said, { ...m, access, arena, gen, phone, opt }))
   }
@@ -1173,23 +1187,27 @@ export class Engine {
   // The person's message joins the room: who it goes to, the brief and the room's name on the
   // first one. An agent is reached by @ or by name, any that is set up; one from outside the crew
   // joins it. The main agent, first in the crew, takes every message not addressed to someone.
-  private record(room: string, meta: RoomMeta, m: { text: string; arena: boolean; files?: string[]; from?: 'flow' | 'phone'; about?: string; at?: number; hunt?: string[]; sent?: string }) {
-    const { text, arena, files, from, about, at = Date.now(), hunt, sent } = m
-    const mentioned = hunt ? [] : addressed(text, this.agents.filter((a) => a.ready))
+  private record(room: string, meta: RoomMeta, m: { text: string; arena: boolean; files?: string[]; from?: 'flow' | 'phone'; about?: string; at?: number; hunt?: string[]; setup?: boolean; sent?: string }) {
+    const { text, arena, files, from, about, at = Date.now(), hunt, setup, sent } = m
+    // What Wolfpack does itself is for no agent.
+    const own = !!hunt || !!setup
+    const mentioned = own ? [] : addressed(text, this.agents.filter((a) => a.ready))
     const crew = this.crew(meta)
-    const joining = mentioned.filter((id) => !crew.includes(id))
+    // A room whose list was lost before anybody spoke in it has nobody yet, and gets those who are ready.
+    const joining = crew.length || mentioned.length ? mentioned.filter((id) => !crew.includes(id)) : this.agents.filter((a) => !this.why(a.id)).slice(0, 3).map((a) => a.id)
     if (joining.length) this.setCrew(room, [...crew, ...joining])
     const main = this.main(meta)
     const lead = mentioned[0] ?? main
-    const first = !this.store.events(room).some((e) => e.kind === 'you')
+    const first = !onCard(this.store.events(room), about) && !firstOf(this.store.events(room))
     // Writing on is an answer too: a question left open is behind them, and so is a card asking who
     // takes over a turn that failed. Not one that was asked after a queued message was written, which
     // the person may not have seen yet, nor by a paired phone, which answers on the card itself.
-    if (from !== 'flow' && !sent && !hunt) for (const e of openNeeds(this.store.events(room))) if ((e.question || isHandOver(e)) && e.at <= at) this.close(room, e.id, e.question ? 'Answered in a message' : 'Left for your next message', 'message')
-    const said = this.add(room, { kind: 'you', text, to: mentioned.length ? mentioned : undefined, arena: arena || undefined, cat: classify(text), lead: arena || hunt ? undefined : lead, files: files?.length ? files : undefined, from, about, hunt, sent })
+    if (from !== 'flow' && !sent && !own) for (const e of openNeeds(this.store.events(room))) if ((e.question || isHandOver(e)) && e.at <= at) this.close(room, e.id, e.question ? 'Answered in a message' : 'Left for your next message', 'message')
+    const said = this.add(room, { kind: 'you', text, to: mentioned.length ? mentioned : undefined, arena: arena || undefined, cat: classify(text), lead: arena || own ? undefined : lead, files: files?.length ? files : undefined, from, about, hunt, setup, sent })
     if (first) {
-      this.block(room, 'brief', 'Brief', text, 'you')
-      if (meta.name === 'New room') this.rename(room, title(text))
+      // Setting the project up is not what the room is for: the first message after it says that.
+      if (!setup) this.block(room, 'brief', 'Brief', text, 'you')
+      if (meta.name === 'New room' || (!setup && meta.name === settingUp(meta))) this.rename(room, setup ? settingUp(meta) : title(text))
     }
     return { said, mentioned, main, lead }
   }
@@ -1206,9 +1224,11 @@ export class Engine {
     const access = this.senders.has(q) ? phoneAccess(requested, this.store.settings.phone?.access) : requested
     const command = q.text.startsWith('!') ? q.text.slice(1).trim() : null
     const needs = command === null ? huntOf(q.text) : null
-    if (command !== null || needs) {
+    const fit = command === null && setupOf(q.text)
+    if (command !== null || needs || fit) {
       if (command) await this.shell(room, 'you', command, access)
       else if (needs) await this.seek(room, meta, needs, q, gen)
+      else if (fit) await this.fit(room, meta, q, gen)
       // A check that waited for this message still runs after it.
       if (this.due.get(room)?.length) await this.finish(room, gen, access)
       return
@@ -1267,14 +1287,33 @@ export class Engine {
   }
 
   // A message that asks for skills is for the whole crew. gen: the job it already runs in.
-  private seek(room: string, meta: RoomMeta, needs: string[], m: { from?: 'flow' | 'phone'; at?: number; sent?: string }, gen?: number) {
+  private seek(room: string, meta: RoomMeta, needs: string[], m: { from?: 'flow' | 'phone'; about?: string; at?: number; sent?: string }, gen?: number) {
     if (!needs.length) return void this.add(room, { kind: 'note', text: 'Say what the skills are for, one or several at once, such as: /skills SEO audits, PDF forms' })
-    this.record(room, meta, { text: asked(needs), arena: false, from: m.from, at: m.at, hunt: needs, sent: m.sent })
+    this.record(room, meta, { text: asked(needs), arena: false, from: m.from, about: m.about, at: m.at, hunt: needs, sent: m.sent })
     const go = async (gen: number) => {
       const hunt = await this.hunting(room, needs, { gen, hops: { n: 0 } })
       this.settle(room, gen, outcome(hunt))
     }
     return gen === undefined ? this.enqueue(room, go) : go(gen)
+  }
+
+  // /setup looks through the folder and puts a card with what fits it in the room. No agent is asked.
+  // gen: the job it already runs in.
+  private fit(room: string, meta: RoomMeta, m: { from?: 'flow' | 'phone'; at?: number; sent?: string }, gen?: number) {
+    this.record(room, meta, { text: ASKED, arena: false, from: m.from, at: m.at, setup: true, sent: m.sent })
+    const go = async (gen: number) => {
+      this.live(room).doing = 'Looking through the project'
+      this.changed(room)
+      const found = await lookThrough(meta.workspace, this.agents.some((a) => a.found && kindOf(a.id) === 'claude'), projectOf(meta)).catch((e) => `The project could not be looked through: ${e instanceof Error ? e.message : String(e)}`)
+      if ((this.gens.get(room) ?? 0) === gen) this.add(room, typeof found === 'string' ? { kind: 'note', text: found, told: true } : { kind: 'note', text: fits(found), setup: found })
+      this.settle(room, gen, typeof found === 'string' ? found : 'Looked through the project. See what fits it')
+    }
+    return gen === undefined ? this.enqueue(room, go) : go(gen)
+  }
+
+  // What the person set up or took out on a card in the room, which its agents hear of with the next message.
+  fitted(room: string, text: string) {
+    if (this.store.room(room)) this.add(room, { kind: 'note', text, told: true })
   }
 
   // Who can be sent out: the crew, or another who is ready when nobody in it can. A model on this
@@ -1532,7 +1571,7 @@ export class Engine {
     this.changed(room)
     // The last of the conversation, so words such as "fix that" still say what to look for.
     const events = this.store.events(room)
-    const earlier = events.slice(0, events.findIndex((e) => e.id === said.id)).filter((e) => e.kind === 'you' || e.kind === 'say').slice(-2).flatMap((e) => line(e, this.name)?.slice(0, 1500) ?? [])
+    const earlier = events.slice(0, events.findIndex((e) => e.id === said.id)).filter((e) => toCrew(e) || e.kind === 'say').slice(-2).flatMap((e) => line(e, this.name)?.slice(0, 1500) ?? [])
     const bench = cli ? undefined : { ...this.bench(room, pick.agent, 'plan', { gen: o.gen, hops: { n: 0 }, main: this.main(meta) }), ask: undefined }
     const running = run(pick.agent, {
       prompt: optPrompt(said.text, meta.workspace, said.files, earlier),
@@ -1867,8 +1906,9 @@ export class Engine {
     if (!meta) return
     const events = this.store.events(room)
     const needs = openNeeds(events), open = needs.at(-1)
-    const last = events.findLast((e) => e.kind === 'say' || e.kind === 'wall' || e.kind === 'you')
-    this.store.update(room, (m) => { m.ended = { at: Date.now(), failed: last?.kind === 'wall' || (last?.kind === 'say' && !!last.error) } })
+    const last = events.findLast((e) => e.kind === 'say' || e.kind === 'wall' || toCrew(e))
+    // One that was stopped or cut short before /setup looked at the project did not fail.
+    this.store.update(room, (m) => { m.ended = { at: Date.now(), failed: last?.kind === 'wall' || (last?.kind === 'say' && !!last.error && !['Stopped', 'Cut short'].includes(last.error)) } })
     if (this.hooks.looking?.(room)) this.look(room)
     else this.metaChanged(room)
     this.list()
@@ -2196,14 +2236,14 @@ export class Engine {
     // protocol stays the same when someone hits a limit and comes back.
     const out = ids.filter((id) => id !== who && this.out(meta, id)).map(this.name)
     // The checklist goes with the person's message once: not again on a continue or a retry of it.
-    const asked = meta.studio && task.kind !== 'continue' && task.kind !== 'retry' ? (task.kind === 'reply' && task.now ? events.find((e) => e.id === task.now) : events.findLast((e) => e.kind === 'you')) : undefined
+    const asked = meta.studio && task.kind !== 'continue' && task.kind !== 'retry' ? (task.kind === 'reply' && task.now ? events.find((e) => e.id === task.now) : events.findLast(toCrew)) : undefined
     const checks = asked?.kind === 'you' ? studioChecks(task.kind === 'answer' || task.kind === 'job' ? `${asked.text}\n${task.kind === 'answer' ? task.ask : task.job}` : asked.text) : ''
     // Only the agent following the conversation reads it. Anyone joining for a task, a question
     // or because the person named them gets a briefing, which costs a fraction of the log.
     const briefed = !ctx.arena && !!ctx.main && who !== ctx.main
     // The person's message a reply answers. It is sent once, last, with the task, and not again as
     // a line of the conversation or the room's last lines.
-    const now = task.kind === 'reply' ? task.now ?? events.findLast((e) => e.kind === 'you')?.id ?? '' : undefined
+    const now = task.kind === 'reply' ? task.now ?? events.findLast(toCrew)?.id ?? '' : undefined
     // Someone the person named, or who is carrying on after crewmates answered, also gets the last
     // few lines of the room, so a follow-up makes sense; a job or a question does not need them.
     const recent = briefed && (task.kind === 'reply' || task.kind === 'continue') ? events.slice(-12).filter((e) => e.id !== now).flatMap((e) => { const l = line(e, this.name); return l ? [{ id: e.id, l }] : [] }).slice(-8) : []
@@ -3009,8 +3049,8 @@ export class Engine {
     const meta = this.store.room(room)
     if (!meta) return null
     const events = this.store.events(room)
-    const brief = events.find((e) => e.kind === 'you')
-    if (!brief || brief.kind !== 'you') return null
+    const brief = firstOf(events)
+    if (!brief) return null
     const steps = plan(events).map((s) => s.text)
     if (!steps.length) {
       for (const e of events) {
@@ -3035,7 +3075,7 @@ export class Engine {
       if (m.name.toLowerCase().includes(needle)) hits.push({ room: m.id, roomName: m.name, text: m.name })
       if (hits.length >= 40) return hits
       for (const e of events) {
-        const text = e.kind === 'you' || e.kind === 'say' ? e.text : e.kind === 'hands' ? `${e.ask} ${e.answer}` : e.kind === 'run' && !quietRun(e) ? e.command : ''
+        const text = toCrew(e) || e.kind === 'say' ? e.text : e.kind === 'hands' ? `${e.ask} ${e.answer}` : e.kind === 'run' && !quietRun(e) ? e.command : ''
         const at = text.toLowerCase().indexOf(needle)
         if (at < 0) continue
         hits.push({ room: m.id, roomName: m.name, event: e.id, text: (at > 40 ? '…' : '') + text.slice(Math.max(0, at - 40), at + 100).replace(/\s+/g, ' ') })
@@ -3058,3 +3098,5 @@ function title(text: string) {
   if (first.length <= 48) return first || 'New room'
   return first.slice(0, 48).replace(/\s+\S*$/, '') + '…'
 }
+// A room that so far only set a project up goes by the project.
+const settingUp = (m: RoomMeta) => title(`Set up ${basename(projectOf(m))}`)

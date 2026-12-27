@@ -3,6 +3,7 @@ import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, isAbsolute, relative } from 'node:path'
 import { LAST, type PhoneAgent, type PhoneMeta, type PhoneRoom, type PhoneSummary } from '../../shared/phone'
+import { afar } from '../../shared/setup'
 import type { Act, AgentInfo, Event, Live, PlanLimits, RoomMeta, RoomSummary, SubChat, Waiting } from '../../shared/types'
 
 // What of the app leaves this computer for a phone. Each shape is written out field by field, so a
@@ -65,7 +66,8 @@ export function light(e: Event, root: string, whole = false): Event {
   if (e.kind === 'say' || e.kind === 'hands') return { ...e, acts: e.acts.map((a) => step(root, a, most)) }
   if (e.kind === 'you') return e.files ? { ...e, files: e.files.map((p) => markFor(p)) } : e
   if (e.kind === 'image') return { ...e, path: markFor(e.path) }
-  if (e.kind === 'note') return e.skill ? { ...e, skill: undefined } : e
+  // What fits a project is read here, and set up in the room on the computer.
+  if (e.kind === 'note') return e.setup ? { ...e, setup: undefined, text: afar(e) } : e.skill ? { ...e, skill: undefined } : e
   return e.kind === 'run' ? { ...e, cwd: placeOf(root, e.cwd), out: whole ? e.out : tail(e.out, 2000) } : e
 }
 export const subFor = (c: SubChat, root: string): SubChat => ({ ...c, acts: c.acts.map((a) => step(root, a, Infinity)) })

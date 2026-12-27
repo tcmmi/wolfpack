@@ -20,7 +20,8 @@ const baseOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 // the sheet is already usable, and Commit or Commit and push. What was staged before the sheet
 // opened stays as it was for every file that is not ticked — the commit itself (electron/git.ts)
 // stages into an index of its own, so the person's index is never the sheet's to rearrange.
-export function CommitSheet({ room, close, say }: { room: string; close: () => void; say: (t: string) => void }) {
+// only: the files it is about, when it is not about all of them. The others are there to be ticked too.
+export function CommitSheet({ room, only, close, say }: { room: string; only?: string[]; close: () => void; say: (t: string) => void }) {
   useModal()
   const [status, setStatus] = useState<GitStatus | null>(null)
   const [error, setError] = useState('')
@@ -45,8 +46,8 @@ export function CommitSheet({ room, close, say }: { room: string; close: () => v
       setStatus(s)
       setError('')
       if (!s?.repo) return
-      const plain = s.files.filter((f) => !f.secret)
-      setPicked((prev) => Object.fromEntries(s.files.map((f) => [f.path, first ? !f.secret : prev[f.path] ?? !f.secret])))
+      const plain = s.files.filter((f) => !f.secret && (!only || only.includes(f.path)))
+      setPicked((prev) => Object.fromEntries(s.files.map((f) => [f.path, first ? plain.includes(f) : prev[f.path] ?? plain.includes(f)])))
       setOpen((prev) => (prev && s.files.some((f) => f.path === prev) ? prev : plain[0]?.path ?? s.files[0]?.path ?? null))
       if (first) {
         setMessage(fallbackMessage(plain))
@@ -61,7 +62,7 @@ export function CommitSheet({ room, close, say }: { room: string; close: () => v
     } catch (e) {
       if (first) setError(reason(e))
     }
-  }, [room])
+  }, [room, only])
 
   useEffect(() => { void refresh(true) }, [refresh])
   useEffect(() => () => { typed.current = false }, [])

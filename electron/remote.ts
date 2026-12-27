@@ -1,8 +1,9 @@
 import { randomInt } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { askedWith, openNeeds, standing } from '../shared/needs'
+import { askedWith, isSetup, openNeeds, standing } from '../shared/needs'
 import { phoneAccess } from '../shared/phone'
+import { afar } from '../shared/setup'
 import type { Access, DecideAction } from '../shared/types'
 import type { Picture } from './hands'
 import type { Engine } from './room/engine'
@@ -286,8 +287,10 @@ export class Remote {
       const here = open.options.flatMap((o, i) => (computer(o) ? [] : [{ text: o.label, data: `d:${room}:${open.id}:${i}` }]))
       return this.reply(this.conf.chat, `${meta.name}\n\n${open.text}${there.length ? `\n\nOn the computer only: ${there.join(', ')}.` : ''}`, here.length ? [here] : undefined)
     }
-    const said = events.findLast((e) => e.kind === 'say' && !!e.text)
+    // What /setup found is no answer of an agent, and still what was asked for last.
+    const asked = events.findLast((e) => e.kind === 'you'), fit = asked?.kind === 'you' && !!asked.setup
+    const said = events.findLast((e) => (e.kind === 'say' && !!e.text) || (fit && e.kind === 'note' && isSetup(e)))
     const name = (id: string) => this.engine.agents.find((a) => a.id === id)?.short ?? id
-    return this.reply(this.conf.chat, said?.kind === 'say' ? `${meta.name}, ${name(said.who)}:\n\n${said.text}` : `${meta.name}: ${body}`)
+    return this.reply(this.conf.chat, said?.kind === 'say' ? `${meta.name}, ${name(said.who)}:\n\n${said.text}` : `${meta.name}: ${said?.kind === 'note' ? afar(said) : body}`)
   }
 }

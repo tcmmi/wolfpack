@@ -395,6 +395,7 @@ export function App() {
       { group: 'Actions' as const, label: 'Find a file by name', hint: `${mod}P`, run: () => { dispatchEvent(new CustomEvent('lb:findfile', { detail: { room: view.id } })) } },
       { group: 'Actions' as const, label: 'Canvas beside the chat', hint: 'What agents draw', run: () => { openTile(view.id, 'canvas') } },
       { group: 'Actions' as const, label: 'Ask beside the room', hint: '/btw', run: () => putCommand('/btw') },
+      { group: 'Actions' as const, label: 'Set up this project', hint: 'Hooks, skills and tools that fit it', run: () => { desk.call('room:send', view.id, '/setup', access) } },
     ] : []),
     { group: 'Actions', label: 'Show or hide the terminal', hint: `${mod}J`, run: () => { if (view.name === 'room') dispatchEvent(new CustomEvent('lb:term', { detail: { do: 'toggle' } })); else say('Open a room first, then its terminal') } },
     { group: 'Actions', label: 'New shell in the terminal', hint: 'Terminal', run: () => { if (view.name === 'room') dispatchEvent(new CustomEvent('lb:term', { detail: { do: 'new' } })); else say('Open a room first, then its terminal') } },
@@ -438,7 +439,7 @@ export function App() {
         {view.name === 'usage' && <Usage go={go} say={say} />}
         {view.name === 'waiting' && <WaitingPage go={go} access={access} />}
         {view.name === 'savings' && <Savings go={go} />}
-        {view.name === 'library' && <Library go={go} say={say} />}
+        {view.name === 'library' && <Library tool={view.tool} go={go} say={say} />}
         {view.name === 'workshop' && <Workshop go={go} say={say} />}
         {view.name === 'browser' && <Browser say={say} covered={palette || nav.drawer || nav.shortcuts || !!ctx || !!report || importing} />}
         {view.name === 'settings' && <Settings edit={view.edit} theme={theme} setTheme={setTheme} mode={mode} setMode={setMode} custom={custom} tune={tune} setTune={setTune} keepTheme={keepTheme} dropTheme={dropTheme} themeWithAgent={themeWithAgent} ascii={ascii} setAscii={setAscii} reach={reach} setReach={setReach} look={look} setLook={setLook} say={say} restart={() => flow(() => { keep('ready', false); setReady(false) })} />}

@@ -18,9 +18,10 @@ const STEP = 60 * 60e3
 const KEEP = 20
 
 // How a step ended, from the events it added: the first one is the step's own message, so an
-// earlier step's answer never counts for this one.
+// earlier step's answer never counts for this one. What /setup found is an answer as well.
 export function stepResult(events: Event[], from: number) {
-  const said = events.slice(from).findLast((e) => e.kind === 'say')
+  const said = events.slice(from).findLast((e) => e.kind === 'say' || (e.kind === 'note' && !!e.setup))
+  if (said?.kind === 'note') return { text: said.text, ok: true, stopped: false }
   return said?.kind === 'say' ? { text: said.text, ok: !said.error && !!said.text, stopped: said.error === 'Stopped' } : { text: '', ok: false, stopped: false }
 }
 

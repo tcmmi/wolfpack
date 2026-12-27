@@ -2,8 +2,8 @@ import { appendFileSync, chmodSync, closeSync, copyFileSync, existsSync, fsyncSy
 import { readFile } from 'node:fs/promises'
 import { setImmediate as yieldTurn } from 'node:timers/promises'
 import * as former from '../shared/former'
-import { openNeeds } from '../shared/needs'
-import { basename, dirname, join } from 'node:path'
+import { firstOf, isSetup, openNeeds } from '../shared/needs'
+import { basename, dirname, join, resolve } from 'node:path'
 import { score } from '../shared/route'
 import { failed, wasSetAside, wrote } from './trouble'
 import type { Category, Event, Flow, Ledger, PlanLimits, Ratings, RoomMeta, Settings, Skill, Spent, SubChat, Usage } from '../shared/types'
@@ -133,8 +133,9 @@ export function readRooms(dir: string, home = ''): RoomMeta[] {
   return rooms
 }
 
-// Each room as its log tells it: named after its first message as a new room is, the crew as last
-// set or else who led and spoke, and the folder its commands ran in or its attachments went to.
+// Each room as its log tells it: named after its first message as a new room is, or the project it set
+// up, the crew as last set or else who led and spoke, and the folder its commands ran in, /setup looked
+// through or its attachments went to.
 // The sessions start over, so every agent hears the whole room.
 function fromLogs(dir: string, home: string): RoomMeta[] {
   let names: string[] = []
@@ -152,20 +153,22 @@ function fromLogs(dir: string, home: string): RoomMeta[] {
       }
     } catch {}
     type Of<K> = Extract<Event, { kind: K }>
-    const said = events.find((e) => e.kind === 'you') as Of<'you'> | undefined
+    const said = firstOf(events)
+    const fit = events.findLast((e) => e.kind === 'note' && !!e.setup?.at) as Of<'note'> | undefined
+    const project = fit && resolve(String(fit.setup!.at))
     const set = events.findLast((e) => e.kind === 'crew') as Of<'crew'> | undefined
     const ran = events.findLast((e) => e.kind === 'run') as Of<'run'> | undefined
     const spoke = events.flatMap((e) => e.kind === 'say' ? [e.who] : e.kind === 'you' ? [...(e.lead ? [e.lead] : []), ...(e.to ?? [])] : [])
     const sent = events.flatMap((e) => (e.kind === 'you' && e.files) || []).map((f) => f.split(former.ATTACHED)).findLast((p) => p.length === 2)
     // The same name a new room takes from its first message (title in room/engine.ts).
-    const line = said?.text.split('\n')[0].replace(/^[!@]\S*\s*/, '').replace(/[.?!:;,]+$/, '').trim() ?? ''
+    const line = (said?.text ?? (project ? `Set up ${basename(project)}` : '')).split('\n')[0].replace(/^[!@]\S*\s*/, '').replace(/[.?!:;,]+$/, '').trim()
     return {
       id: name.slice(0, -6),
       name: line.length <= 48 ? line || 'New room' : line.slice(0, 48).replace(/\s+\S*$/, '') + '…',
       created: events[0]?.at ?? made,
       updated: events.at(-1)?.at ?? made,
       crew: set?.crew ?? [...new Set(spoke)],
-      workspace: ran?.cwd || sent?.[0] || home,
+      workspace: ran?.cwd || project || sent?.[0] || home,
       sessions: {}, seen: {}, heard: {},
       blocks: said ? [{ id: 'brief', title: 'Brief', text: said.text, v: 1, at: said.at, by: 'you' }] : [],
       saved: { full: 0, sent: 0 },
@@ -290,6 +293,8 @@ export class Store {
     // A list that stood in for a damaged or missing one is saved as it is.
     if (this.rooms.size && !existsSync(join(dir, 'rooms.json'))) { this.recovered = true; this.touch(this.rooms.keys().next().value!) }
     this.settings = { ...DEFAULTS, ...readJson<Partial<Settings>>(join(dir, 'settings.json'), {}, 'settings') }
+    // Nobody spoke in a room that only looked through its project.
+    if (this.recovered) for (const meta of this.rooms.values()) if (!meta.crew.length) meta.crew = [...this.settings.defaultCrew]
     const state = readJson<{ recounted?: string; spent?: Record<string, Spent>; modelLimits?: Record<string, Record<string, number>>; health?: Record<string, string>; arena?: Record<string, number>; ratings?: Ratings; lifetimes?: Record<string, number>; shared?: Record<string, number>; limits?: Record<string, PlanLimits & { login?: string }> }>(join(dir, 'state.json'), {}, 'limits and ratings')
     this.spent = state.spent ?? {}
     this.modelLimits = state.modelLimits ?? {}
@@ -376,7 +381,7 @@ export class Store {
   private summarize(meta: RoomMeta, log: Event[], text: string) {
     const undos: string[] = []
     for (const e of log) if (e.kind === 'note' && e.undo) undos.push(e.undo)
-    meta.log = { at: meta.updated, bytes: Buffer.byteLength(text), open: openNeeds(log).length > 0, wall: log.at(-1)?.kind === 'wall', undos: undos.length ? undos : undefined }
+    meta.log = { at: meta.updated, bytes: Buffer.byteLength(text), open: openNeeds(log).length > 0, wall: log.findLast((e) => !isSetup(e))?.kind === 'wall', undos: undos.length ? undos : undefined }
     this.touch(meta.id)
   }
 
@@ -403,11 +408,12 @@ export class Store {
     return log
   }
 
-  // Confirm a possible limit stop against the very last line, including an incomplete one.
-  // A long last message can span several reads. No earlier messages enter the cache.
+  // Confirm a possible limit stop against the very last line, including an incomplete one, but for
+  // what /setup left after it. A long last message can span several reads. No earlier messages enter
+  // the cache.
   lastWall(id: string): Event | undefined {
     const cached = this.logs.get(id)
-    if (cached) return cached.at(-1)
+    if (cached) return cached.findLast((e) => !isSetup(e))
     const info = this.rooms.get(id)?.log
     if (info && !info.wall) return
     let fd: number | undefined
@@ -419,9 +425,10 @@ export class Store {
         const start = Math.max(0, size - n)
         const buf = Buffer.alloc(size - start)
         if (readSync(fd, buf, 0, buf.length, start) !== buf.length) return
-        const end = buf.toString('utf8').replace(/\n+$/, '')
-        const at = end.lastIndexOf('\n')
-        if (at >= 0 || !start) return JSON.parse(end.slice(at + 1))
+        for (let end = buf.toString('utf8').replace(/\n+$/, ''), at; (at = end.lastIndexOf('\n')) >= 0 || !start; end = end.slice(0, at)) {
+          const e = JSON.parse(end.slice(at + 1)) as Event
+          if (at < 0 || !isSetup(e)) return e
+        }
       }
     } catch {} finally { if (fd !== undefined) closeSync(fd) }
   }
@@ -446,7 +453,7 @@ export class Store {
     const info = meta.log ??= { at: event.at, bytes: 0, open: false }
     info.at = event.at
     info.bytes += Buffer.byteLength(line)
-    info.wall = event.kind === 'wall'
+    if (!isSetup(event)) info.wall = event.kind === 'wall'
     if (event.kind === 'decide' || event.kind === 'chose') info.open = openNeeds(events).length > 0
     if (event.kind === 'note' && event.undo) (info.undos ??= []).push(event.undo)
     this.touch(id)

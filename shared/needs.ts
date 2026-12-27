@@ -3,6 +3,16 @@ import type { Event, Proof } from './types'
 
 export type Decide = Extract<Event, { kind: 'decide' }>
 
+// What /setup leaves in a room: the asking, the card, and a line for each thing that is set up.
+// Wolfpack does all of it by itself, so it is nobody's task, and a room that waits still waits.
+export const isSetup = (e: Event): boolean => (e.kind === 'you' || e.kind === 'note') && (!!e.setup || (e.kind === 'note' && !!e.told))
+// What the person wrote for the crew.
+export const toCrew = (e: Event): e is Extract<Event, { kind: 'you' }> => e.kind === 'you' && !e.setup
+// The first of it, which says what the room is for and gives it its name. What a click on a card of
+// /setup asks the crew does neither.
+export const onCard = (events: Event[], about?: string) => !!about && events.some((e) => e.id === about && e.kind === 'note' && !!e.setup)
+export const firstOf = (events: Event[]) => events.find((e): e is Extract<Event, { kind: 'you' }> => toCrew(e) && !onCard(events, e.about))
+
 // What an agent asks the person: the question, and up to five answers to pick from, the one it
 // would take first. detail says in a line what picking it means.
 export type Question = { question: string; options: { label: string; detail?: string }[] }
@@ -50,7 +60,7 @@ export function checksOf(events: Event[], running: { command: string; checks?: s
   const answered = settled(events)
   let said = ''
   for (const e of events) {
-    if (e.kind === 'you' && !e.inside) for (const c of cards.values()) c.open = false
+    if (toCrew(e) && !e.inside) for (const c of cards.values()) c.open = false
     if (e.kind === 'say') said = e.id
     if (e.kind === 'decide' && isCheck(e) && said) {
       const c: Checked = { card: e, open: true }
@@ -131,6 +141,7 @@ export function seriesAt(events: Event[], who: string): number {
   let n = 0
   let answering = false
   for (const e of events) {
+    if (isSetup(e)) continue
     if (e.kind === 'decide' && e.question) {
       cards.add(e.id)
       if (e.question.who === who) n++

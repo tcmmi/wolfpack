@@ -29,7 +29,7 @@ const within = (root: string, abs: string) => {
   return a === r || a.startsWith(r.endsWith(sep) ? r : r + sep)
 }
 
-const rootOf = (folder: string) => {
+export const rootOf = (folder: string) => {
   try { return realpathSync(folder) } catch { return refuse('The room’s folder is not there') }
 }
 

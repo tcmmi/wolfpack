@@ -1,6 +1,7 @@
 import { reduced } from '../lib/still'
 import { crewOf } from '../../shared/logins'
 import { isLater } from '../../shared/roomstate'
+import { setupOf } from '../../shared/setup'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { PLAYBOOKS } from '../../shared/skills'
 import type { Skill } from '../../shared/types'
@@ -183,8 +184,17 @@ export function NewRoom({ onCreated, go, say, access, setAccess, workspace, setW
   const current = packs.find((p) => p.id === pack)
   const ideas = current?.ideas ?? ['Review this folder and tell me what to fix first', 'Research a topic with sources', 'Build a small tool and test it']
 
+  // /setup looks through a project, so it asks for the folder where none is chosen yet.
+  const placed = async (text: string) => {
+    if (workspace || !setupOf(text)) return workspace
+    const folder: string | null = await desk.call('pick')
+    if (folder) setWorkspace(folder)
+    return folder || undefined
+  }
   const start = async (text: string, files?: string[]) => {
     if (!crew.length || starting) return
+    const workspace = await placed(text)
+    if (workspace === undefined) return
     setStarting(true)
     // If the room can't be made, the person keeps what they wrote and hears why.
     try {
@@ -197,13 +207,16 @@ export function NewRoom({ onCreated, go, say, access, setAccess, workspace, setW
       onCreated(meta.id)
     } catch (e) {
       setStarting(false)
-      setDraft({ text, files, n: Date.now() })
+      // What was in the box while /setup was clicked is still in it.
+      if (!setupOf(text)) setDraft({ text, files, n: Date.now() })
       say(reason(e))
     }
   }
   // Ctrl+Enter: the room starts and works while the person stays here with an empty box.
   const startAside = async (text: string, files?: string[]) => {
     if (!crew.length || starting) return false
+    const workspace = await placed(text)
+    if (workspace === undefined) return false
     try {
       const meta = await desk.call('room:create', { crew, workspace, pack, about: text, studio, optimize: optimize || undefined, ...(ownCopy && folderGit?.repo ? { copy: true, carry } : {}) })
       if (!meta) throw new Error('The room could not be created. Check that the folder can be written to.')
@@ -236,6 +249,7 @@ export function NewRoom({ onCreated, go, say, access, setAccess, workspace, setW
     <div className="ideas rise" style={{ '--i': 4 } as CSSProperties}>
       {ideas.map((i) => <button key={i} onClick={() => setDraft({ text: i, n: Date.now() })}>{i}</button>)}
       {!current && <button onClick={() => setDraft({ text: '/skills ', n: Date.now() })}>Find agent skills for a job</button>}
+      {!current && workspace && crew.length > 0 && <button onClick={() => start('/setup')} title={`Looks through ${folderName(workspace)} and offers the hooks, skills and tools that fit it`}>Set up this project</button>}
     </div>
   )
   return (
@@ -250,7 +264,7 @@ export function NewRoom({ onCreated, go, say, access, setAccess, workspace, setW
         </div>
         <div className="rise" style={{ '--i': 2 } as CSSProperties}>
           {crew.length ? (
-            <Composer crew={crew} setCrew={setChosen} onSend={start} onBackground={startAside} access={access} setAccess={setAccess} draft={draft} arena={arena} setArena={setArena} studio={studio} setStudio={setStudio} opt={optimize} setOpt={setOptimize} pack={pack} folder={workspace}
+            <Composer crew={crew} setCrew={setChosen} onSend={start} onBackground={startAside} access={access} setAccess={setAccess} draft={draft} arena={arena} setArena={setArena} studio={studio} setStudio={setStudio} opt={optimize} setOpt={setOptimize} pack={pack} folder={workspace} onSetup={() => start('/setup')}
               placeholder="Describe the goal, for example: Review this folder and tell me what to fix first" />
           ) : (
             <div className="noagents">

@@ -1,3 +1,4 @@
+import { itemsFor } from '../../shared/setup'
 import type { Event, Live } from '../../shared/types'
 
 // What a screen reader hears of a room, as short facts. Streaming text is never one of them: only a
@@ -22,7 +23,8 @@ export function listen(heard: Heard, events: Event[], live: Live | null, name: (
     if (e.kind === 'say') said.polite.push(e.error ? `${name(e.who)} stopped with an error` : `${name(e.who)} finished`)
     else if (e.kind === 'hands') said.polite.push(e.error ? `${name(e.to)} could not finish a task for ${name(e.from)}` : `${name(e.to)} finished a task for ${name(e.from)}`)
     else if (e.kind === 'wall') said.polite.push(e.to ? `${name(e.to)} took over` : `${name(e.from)} is out and nobody could take over`)
-    else if (e.kind === 'note' && e.tone === 'bad') said.polite.push(brief(e.text))
+    else if (e.kind === 'note' && (e.tone === 'bad' || e.told)) said.polite.push(brief(e.text))
+    else if (e.kind === 'note' && e.setup) said.polite.push(`Wolfpack looked through the project. ${itemsFor(e.setup).length ? 'What fits it is in the room' : 'Nothing in it calls for a hook, a skill or a tool yet'}`)
     else if (e.kind === 'decide' && e.question) {
       // Questions asked together are one thing to hear, with the number of them.
       const { who, group, n, of } = e.question

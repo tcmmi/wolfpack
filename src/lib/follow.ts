@@ -44,6 +44,8 @@ export function useFollow(live: boolean) {
     if (el && el === leftFor.current) return follow()
     unfolded.current = el?.getAttribute('aria-expanded') === 'false' ? { el, until: performance.now() + 900 } : null
   }
+  // Something longer than the view came in at the end: it is read from its start, like what was opened.
+  const begin = (el: Element | null) => { if (el) unfolded.current = { el, until: performance.now() + 900 } }
   // The view was put back on a place further up: it stays there, with the way down offered when far.
   // A place that is now the end, as when what stood under it has gone, is followed again.
   const stay = () => {
@@ -73,5 +75,5 @@ export function useFollow(live: boolean) {
     const out = !stick.current && far(gap)
     if (out !== away) setAway(out)
   }
-  return { box, column, flow, stick, away, follow, stay, folding, scrolled }
+  return { box, column, flow, stick, away, follow, begin, stay, folding, scrolled }
 }

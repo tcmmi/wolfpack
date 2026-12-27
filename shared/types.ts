@@ -163,6 +163,37 @@ export type Hunt = {
 // in the home folder rather than in one project's. dirs: the folders it is in.
 export type InstalledSkill = { name: string; command: string; about: string; dirs: string[]; everywhere: boolean; source?: { id: string; repo: string; url: string; at: number } }
 
+// How a project sets out its code (shared/codestyle.ts). tab, json: one step in, in code and in JSON.
+// gap: blanks inside of { }. step: how much a tab counts. wide: how long a line gets. biome: it is Biome
+// that looks at it, which has a rule of its own for the head of a Markdown file.
+export type CodeStyle = { tab: string; json: string; quote: string; semi: boolean; gap: boolean; step: number; wide: number; crlf?: boolean; biome?: boolean }
+
+// What /setup read in a project. Everything its card offers follows from this (shared/setup.ts).
+// at: its folder, with forward slashes. stack: what it is made with, in words. run: its own commands,
+// as they are typed in its folder. signs: what speaks for an offer, each with where it was seen. locks:
+// the lock files it has. tests and parts: how it tests and where its components are, each with a file
+// to go by. claude: whether Claude Code is on this computer, which is what runs hooks and subagents.
+export type ProjectFacts = {
+  at: string
+  style: CodeStyle
+  stack: string[]
+  run: { format?: string; lint?: string; types?: string; test?: string; build?: string }
+  signs: Record<string, string>
+  locks: string[]
+  tests?: { with: string; like: string; beside: boolean; one?: string }
+  parts?: { dir: string; like: string }
+  claude: boolean
+}
+// Only for the person who sets it up, kept out of git, or in the files everyone on the project shares.
+export type SetupScope = 'me' | 'everyone'
+// How one offer stands. me, everyone: it is set up, and for whom. old: but not the way the card has it,
+// because the project or Wolfpack has changed since. there: something else stands in its place, which is
+// left alone. needs: what is missing before it can be, and the tool in the Library where that is put in.
+export type SetupRow = { me?: boolean; everyone?: boolean; old?: boolean; there?: string; needs?: string; tool?: string; busy?: boolean; error?: string }
+// only: why the choice of whom it is for is not the person's here. ignored: the ignore file that keeps
+// these files out of git. fresh: what of the files for everyone is not committed yet, as git names it.
+export type SetupState = { rows: Record<string, SetupRow>; only?: 'copy'; ignored?: string; fresh?: string[] }
+
 export type DecideAction =
   | { type: 'run'; command: string; claim: string }
   | { type: 'ask'; who: string; text: string }
@@ -178,9 +209,9 @@ export type DecideAction =
 export type Inside = { turn: string; mark: number; acts?: number; since?: number }
 export type Event = { id: string; at: number; inside?: Inside } & (
   // about: the event the message is about, such as the answer to review.
-  // hunt: what the message asks the crew to find skills for.
+  // hunt: what the message asks the crew to find skills for. setup: it asks what fits the project.
   // sent: the number a paired phone gave the message, so one it sends again is known.
-  | { kind: 'you'; text: string; to?: string[]; arena?: boolean; cat?: Category; lead?: string; files?: string[]; from?: 'flow' | 'phone'; about?: string; hunt?: string[]; sent?: string }
+  | { kind: 'you'; text: string; to?: string[]; arena?: boolean; cat?: Category; lead?: string; files?: string[]; from?: 'flow' | 'phone'; about?: string; hunt?: string[]; setup?: boolean; sent?: string }
   // got: on a reply that was stopped, when help it called for last reached it. What came later was
   // never read by the one who asked.
   // steps: the room's plan as this turn last set it through a tool, where it did.
@@ -206,7 +237,8 @@ export type Event = { id: string; at: number; inside?: Inside } & (
   | { kind: 'pick'; arena: string; who: string }
   // hunt: what a search for skills found. text says the same for builds that do not know it.
   // skill: a skill that was installed, for the agents to know where it is.
-  | { kind: 'note'; text: string; tone?: 'bad' | 'warn'; undo?: string; hunt?: Hunt; skill?: string }
+  // setup: what /setup read in the project. told: what was set up since, for the agents to know.
+  | { kind: 'note'; text: string; tone?: 'bad' | 'warn'; undo?: string; hunt?: Hunt; skill?: string; setup?: ProjectFacts; told?: boolean }
   | { kind: 'crew'; crew: string[] }
   // The brief a free or cheap researcher left for a person's message (for: its event id): the
   // exact files, steps and proof for the crew, so the dear turn does not spend itself looking.

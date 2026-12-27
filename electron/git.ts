@@ -14,9 +14,9 @@ import { parseRemote, prUrl, secretWhy, type GitFile, type GitRemote, type GitSt
 export function gitExcludePath(folder: string): string | null {
   try {
     const dot = join(folder, '.git')
-    const st = lstatSync(dot)
     let gitDir = resolve(dot)
-    if (st.isFile() || st.isSymbolicLink()) {
+    // Links are followed: one that leads to a repository's own folder is read like that folder.
+    if (statSync(dot).isFile()) {
       const m = /^gitdir:\s*(.+)$/m.exec(readFileSync(dot, 'utf8'))
       if (!m) return null
       gitDir = resolve(folder, m[1].trim())
@@ -106,12 +106,15 @@ export async function stopGit(folder: string) {
 // told not to start the programs its config can name for a read: a file watcher, a signature check,
 // a diff tool or a text converter. Hooks and signing on a commit run as git runs them.
 const QUIET = ['-c', 'core.fsmonitor=false', '-c', 'log.showSignature=false']
-const plain = (args: string[]) => (args[0] === 'diff' ? ['diff', '--no-ext-diff', '--no-textconv', ...args.slice(1)] : args)
+// Counting lines goes on in the background, and does not write down the times of the files it saw, for
+// which git would lock the repository.
+const plain = (args: string[]) => (args[0] === 'diff' ? [...(args.includes('--numstat') ? ['-c', 'diff.autoRefreshIndex=false'] : []), 'diff', '--no-ext-diff', '--no-textconv', ...args.slice(1)] : args)
 
 export async function runGit(folder: string, args: string[], opts: { timeout?: number; onLine?: (line: string) => void; indexFile?: string; extraEnv?: Record<string, string> } = {}): Promise<RunResult> {
   const git = await gitBin()
   if (!git) return { code: -1, out: '', err: 'Git is not installed on this computer' }
-  const e = await env({ GIT_TERMINAL_PROMPT: '0', ...(opts.indexFile ? { GIT_INDEX_FILE: opts.indexFile } : {}), ...(opts.extraEnv ?? {}) })
+  // Looking at a repository takes no lock on it: the person or an agent may be committing right then.
+  const e = await env({ GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', ...(opts.indexFile ? { GIT_INDEX_FILE: opts.indexFile } : {}), ...(opts.extraEnv ?? {}) })
   const key = resolve(folder)
   return new Promise((done) => {
     let child: ChildProcess

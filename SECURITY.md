@@ -16,6 +16,7 @@ Examples worth reporting:
 ## How Wolfpack handles secrets
 
 - Wolfpack seals API keys with the system keychain through Electron's safe storage.
+- What `/setup` writes for everyone on a project names the variable a key is in, never the key.
 - Agent logins stay with each tool. To show plan limits, Wolfpack reads them and sends them only to the company that issued them. You can turn this off in Settings.
 - Wolfpack stores rooms, settings and usage on your computer and uploads none of it.
 - When an agent works an app on your PC, pictures of its window go to that agent and the company behind it, like the files it reads. Wolfpack keeps none, unless the agent saves one in the room's folder. Password fields are never filled in, and what they hold is never read.

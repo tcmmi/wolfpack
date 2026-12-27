@@ -28,6 +28,7 @@ import { heardLine } from '../../shared/quiet'
 import { Doing, Folded, Parts, ToLatest, useElapsed, useSame } from '../ui/Chat'
 import { Field, type Scene } from '../ui/Field'
 import { HuntCard } from '../ui/Hunt'
+import { SetupCard } from '../ui/Setup'
 import { Menu } from '../ui/Access'
 import { hasPerks, Perks, PlanSection } from '../ui/PlanLimits'
 import { QuestionCard, QuestionSet } from '../ui/Question'
@@ -48,7 +49,8 @@ import { laid, type Heard } from '../lib/roomload'
 import { rise, unroll, unwind } from '../lib/unwind'
 import { openReport } from '../lib/report'
 import { openPhone } from '../lib/phone'
-import { IconBranches, IconCheck, IconClock, IconCopy, IconDiff, IconFolder, IconFork, IconLibrary, IconMore, IconPanel, IconPhone, IconPin, IconReview, IconRewind, IconSplit, IconClose, IconEdit, IconJump } from '../ui/icons'
+import { IconBranches, IconCheck, IconClock, IconCopy, IconDiff, IconFolder, IconFork, IconLibrary, IconMore, IconPanel, IconPhone, IconPin, IconReview, IconRewind, IconSettings, IconSplit, IconClose, IconEdit, IconJump } from '../ui/icons'
+import { seenCard } from '../lib/setup'
 import { agentOf, clock, desk, KIND_LABEL, mod, money, reason, short, tail, tokens, took, unavailable, useApp, type Access } from '../lib/desk'
 import { Changes } from './Changes'
 import { Composer, type Replacing } from './Composer'
@@ -109,9 +111,11 @@ export function RoomView({ id, access, setAccess, open, focus, say }: {
   const bare = !!data && !data.events.length && !asked
   useEffect(() => { setAsked(false) }, [id])
   const [replay, setReplay] = useState<number | null>(null)
-  const [committing, setCommitting] = useState(false)
+  // The commit sheet, and the files it starts with where it is about some of them only. One that is open
+  // stays as it is.
+  const [committing, setCommitting] = useState<{ only?: string[] } | null>(null)
   useEffect(() => {
-    const on = (e: globalThis.Event) => { if ((e as CustomEvent<{ room?: string }>).detail?.room === id) setCommitting(true) }
+    const on = (e: globalThis.Event) => { const d = (e as CustomEvent<{ room?: string; only?: string[] }>).detail; if (d?.room === id) setCommitting((was) => was ?? { only: d.only }) }
     addEventListener('lb:gitcommit', on)
     return () => removeEventListener('lb:gitcommit', on)
   }, [id])
@@ -275,7 +279,7 @@ export function RoomView({ id, access, setAccess, open, focus, say }: {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === '\\') { e.preventDefault(); togglePanel() }
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'g') { e.preventDefault(); setCommitting(true) }
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'g') { e.preventDefault(); setCommitting((was) => was ?? {}) }
       // j and k move between messages when nothing is being typed.
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? '') || (e.target as HTMLElement)?.isContentEditable
       if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'j' || e.key === 'k')) {
@@ -461,7 +465,7 @@ export function RoomView({ id, access, setAccess, open, focus, say }: {
             <RunMenu room={id} folder={meta.workspace} say={say} />
             <span className="spacer" />
             <button className="ghostbtn mono" onClick={pick} title={'Folder: ' + meta.workspace} aria-label={'Change folder, now ' + tail(meta.workspace)}><IconFolder /><span>{tail(meta.workspace)}</span></button>
-            <RoomMenu id={id} meta={meta} events={events} canReplay={events.length > 1} replay={() => setReplay(0)} open={open} say={say} />
+            <RoomMenu id={id} meta={meta} events={events} canReplay={events.length > 1} replay={() => setReplay(0)} open={open} say={say} setUp={() => actions.ask('/setup')} />
             {subs.length > 0 && replay === null && <SubsButton working={subs.filter((s) => s.state === 'running').length} on={talks > 0} toggle={beside.toggle} />}
             <button className={`iconbtn${panel ? ' on' : ''}`} onClick={togglePanel} aria-label="Room panel" aria-pressed={panel} title={`Room panel (${mod}\\)`}><IconPanel /></button>
           </div>, slot)}
@@ -484,7 +488,7 @@ export function RoomView({ id, access, setAccess, open, focus, say }: {
           <CanvasChip room={id} />
           <Composer
             crew={meta.crew} setCrew={(c) => desk.call('room:crew', id, c)} onSend={send} onSendNow={sendNow} working={working} asking={asking} askingAt={askingAt} queued={live.queued?.length ?? 0} access={access} setAccess={setAccess}
-            replacing={replacing} onRedo={redo} onLeave={() => setReplacing(undefined)} onAside={aside}
+            replacing={replacing} onRedo={redo} onLeave={() => setReplacing(undefined)} onAside={aside} onSetup={() => actions.ask('/setup')}
             busy={busy} onStop={stop} arena={arena} setArena={setArena} studio={!!meta.studio} setStudio={(on) => desk.call('room:studio', id, on)} opt={!!meta.optimize} setOpt={(on) => desk.call('room:optimize', id, on)} pack={meta.pack} folder={meta.workspace} draft={returned} room={id}
             placeholder={meta.crew.length > 1 ? 'Message the room. @ asks one agent, / runs a skill, ! runs a command.' : 'Message the room. / runs a skill, ! runs a command.'}
           />
@@ -498,7 +502,7 @@ export function RoomView({ id, access, setAccess, open, focus, say }: {
         <Changes room={id} event={review} title={reviewed?.kind === 'you' ? reviewed.text.split('\n')[0].slice(0, 80) : 'this message'}
           close={() => setReview(null)} rewind={() => actions.rewind({ event: review })} />
       )}
-      {committing && <CommitSheet room={id} close={() => setCommitting(false)} say={say} />}
+      {committing && <CommitSheet room={id} only={committing.only} close={() => setCommitting(null)} say={say} />}
     </div>
     </Side.Provider></Here.Provider>
     </Attached.Provider></Folder.Provider>
@@ -548,7 +552,7 @@ function Title({ name, rename }: { name: string; rename: (n: string) => void }) 
   )
 }
 
-function RoomMenu({ id, meta, events, canReplay, replay, open, say }: { id: string; meta: RoomMeta; events: Event[]; canReplay: boolean; replay: () => void; open: (r: string) => void; say: Tell }) {
+function RoomMenu({ id, meta, events, canReplay, replay, open, say, setUp }: { id: string; meta: RoomMeta; events: Event[]; canReplay: boolean; replay: () => void; open: (r: string) => void; say: Tell; setUp: () => void }) {
   const agents = useApp((s) => s.agents)
   return (
     <Menu bare label="Room actions" button={<IconMore />} className="right">
@@ -589,6 +593,9 @@ function RoomMenu({ id, meta, events, canReplay, replay, open, say }: { id: stri
           </button>
           <button className="item" onClick={() => { desk.call('room:mark', id, { archived: !meta.archived }); close(); if (meta.archived) say('Back in your rooms'); else say('Archived. Find it under Archived in the sidebar.', { label: 'Undo', run: () => { desk.call('room:mark', id, { archived: false }) } }) }}>
             <span className="grow"><b>{meta.archived ? 'Unarchive' : 'Archive'}</b><span>{meta.archived ? 'Bring it back to your rooms' : 'Out of the list, nothing deleted'}</span></span>
+          </button>
+          <button className="item" onClick={() => { close(); setUp() }}>
+            <span className="grow"><b>Set up this project</b><span>Hooks, skills, tools and more that fit this folder</span></span>
           </button>
           <button className="item" onClick={() => { desk.call('reveal', meta.workspace); close() }}>
             <span className="grow"><b>Open folder</b><span>{short(meta.workspace)}</span></span>
@@ -634,7 +641,7 @@ const replaces = (e: Event, t: LiveTurn) => ((e.kind === 'say' || e.kind === 'ha
 function Transcript({ room, events, live, agents, actions, focus, empty, suggest }: { room: string; events: Event[]; live: Live | null; agents: AgentInfo[]; actions: Actions; focus?: string; empty: boolean; suggest: () => void }) {
   const wrap = useRef<HTMLDivElement>(null)
   const working = !!live?.turns.length || !!live?.runs.length || !!live?.hunt
-  const { box, column, flow, stick, away, follow, stay, folding, scrolled } = useFollow(working)
+  const { box, column, flow, stick, away, follow, begin, stay, folding, scrolled } = useFollow(working)
   const [finding, setFinding] = useState(false)
   // A long room opens with its last turns drawn; a search draws them all.
   const early = useEarlier(events, finding, box, flow, working)
@@ -649,13 +656,17 @@ function Transcript({ room, events, live, agents, actions, focus, empty, suggest
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
   }, [finding])
+  // The card of what fits a project, while it is the last thing in the room: there is more of it than
+  // fits in the view, so the room opens on its start the first time it is seen.
+  const newest = events.at(-1)
+  const card = newest?.kind === 'note' && newest.setup ? newest.id : undefined
   // Opening a room lands at its end at once, and one left further up opens on the same words.
   const opened = useRef(false)
   const back = useRef<Place | undefined>(undefined)
   useLayoutEffect(() => {
     if (!events.length || opened.current) return
     opened.current = true
-    const left = focus ? undefined : placeOf(room)
+    const left = focus ? undefined : placeOf(room) ?? (card && !seenCard(card) ? { id: card, at: 44 } : undefined)
     if (!left || !events.some((e) => e.id === left.id)) return flow.current?.jump()
     back.current = left
     stick.current = false
@@ -684,6 +695,11 @@ function Transcript({ room, events, live, agents, actions, focus, empty, suggest
     if (mine && mine !== sentBefore.current && opened.current) follow()
     sentBefore.current = mine
   }, [mine])
+  const cardBefore = useRef(card)
+  useLayoutEffect(() => {
+    if (card && card !== cardBefore.current && stick.current) begin(box.current!.querySelector(`[data-id="${card}"]`))
+    cardBefore.current = card
+  }, [card])
   const seen = useRef(new Map<string, LiveTurn>())
   for (const t of live?.turns ?? []) seen.current.set(t.id, t)
   // The live turn each saved event came out of. The row that showed the turn carries on as the
@@ -779,11 +795,13 @@ function Transcript({ room, events, live, agents, actions, focus, empty, suggest
   const shared = { agents, actions, plan: going, checks }
   const hunting = (h: Hunt, id?: string) => (
     <Ev key={h.id} id={id} mark={<Mark seed="wolfpack" size={16} active={!id} />} still={!!id} who="Wolfpack">
-      <HuntCard hunt={h} agents={agents} room={room} latest={h.id === (looking?.id ?? hunts.at(-1))} ask={actions.ask} />
+      <HuntCard hunt={h} agents={agents} room={room} latest={h.id === (looking?.id ?? hunts.at(-1))} ask={(text) => actions.ask(text, h.id)} />
     </Ev>
   )
+  const fits = events.flatMap((e) => (e.kind === 'note' && e.setup ? [e.id] : []))
   const row = (e: Event, still: boolean) => {
     if (e.kind === 'note' && e.hunt) return hunting(e.hunt, e.id)
+    if (e.kind === 'note' && e.setup) return <Ev key={e.id} id={e.id} mark={<Mark seed="wolfpack" size={16} />} still={still} who="Wolfpack"><SetupCard facts={e.setup} room={room} id={e.id} latest={e.id === fits.at(-1)} ask={actions.ask} /></Ev>
     if (e.kind === 'hands') return <Hands key={turnOf(e) ?? e.id} e={e} prior={priors.get(e.id)} {...shared} />
     // The report of a crewmate brought in for a piece of work.
     if (e.kind === 'say') return <Turn key={turnOf(e) ?? e.id} who={e.who} e={e} grouped={false} prior={priors.get(e.id)} {...shared} />
@@ -874,6 +892,8 @@ function Transcript({ room, events, live, agents, actions, focus, empty, suggest
     last = t.who
   }
   if (looking && !caller) rows.push(hunting(looking))
+  // /setup is still looking through the folder, which takes a moment in a large one.
+  if (newest?.kind === 'you' && newest.setup && live?.doing) rows.push(<Ev key={`fit:${newest.id}`} mark={<Mark seed="wolfpack" size={16} active />} className="fitting"><span className="shimmer">{live.doing}</span></Ev>)
   // Only the first command waiting for an answer takes the keyboard, so one key never answers two.
   const first = live?.runs.find((r) => r.state === 'asking')?.id
   for (const r of live?.runs ?? []) rows.push(<Ev key={r.id} mark={null} className="evrun"><RunBlock run={r} answer={actions.answer} kill={actions.kill} keys={r.id === first} /></Ev>)
@@ -932,11 +952,12 @@ const Row = memo(function Row({ e, agents, actions, chosen, held, set, kept, why
           {e.to && <span className="to">to {e.to.map((w) => agentOf(w, agents).short).join(', ')}</span>}
           {e.arena && <span className="to"><IconSplit />side by side</span>}
           {e.hunt && <span className="to"><IconLibrary />Skill researcher</span>}
+          {e.setup && <span className="to"><IconSettings />Project setup</span>}
           {e.files && e.files.length > 0 && <Sent files={e.files} />}
           {/* Files sent without a word stand alone; the line agents were given was never typed. */}
           {!(e.files?.length && e.text === FILES_ONLY) && <div className="bubble"><Folded text={e.text} /></div>}
           {/* The room for it is kept from the start: the checkpoint is recorded a moment after the message lands. */}
-          {!e.hunt ? <Rewind id={e.id} actions={actions} kept={kept} why={kept ? undefined : why} /> : <div className="rewind" aria-hidden />}
+          {!e.hunt && !e.setup ? <Rewind id={e.id} actions={actions} kept={kept} why={kept ? undefined : why} /> : <div className="rewind" aria-hidden />}
         </div>
       )
     case 'image': {

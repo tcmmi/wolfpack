@@ -200,7 +200,7 @@ export function talk(events: Event[], live: Live, agents: PhoneAgent[]): Row[] {
   const close = () => { if (said && end && files.length && !open) end.changes = { event: said, files: [...new Set(files)] } }
   for (const r of rows) {
     if (r.t === 'you') {
-      if (r.e.inside) continue
+      if (r.e.inside || r.e.setup) continue
       close()
       said = r.e.id
       files = []

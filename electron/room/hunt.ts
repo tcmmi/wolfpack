@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { careful, compareBrief, facts, firstOrder, HANDS_IN, handedIn, oneOf, ranked, scoutBrief, send, sentTo } from '../../shared/hunt'
+import { stackFrom } from '../../shared/setup'
 import type { Hunt, Scout, SkillFacts } from '../../shared/types'
 import type { Tool } from '../hands'
 import { refOf, Unfit, type Hit, type SkillHub } from '../skillhub'
@@ -215,24 +216,12 @@ export async function research(hunt: Hunt, t: Trip) {
 }
 
 // What the files at the top of a folder say it is made with, in general words.
-const DEPS: [RegExp, string][] = [
-  [/^next$/, 'Next.js'], [/^react$/, 'React'], [/^vue$/, 'Vue'], [/^svelte$/, 'Svelte'], [/^@angular\/core$/, 'Angular'], [/^astro$/, 'Astro'], [/^electron$/, 'Electron'], [/^react-native$|^expo$/, 'React Native'],
-  [/^three$/, 'three.js'], [/^tailwindcss$/, 'Tailwind CSS'], [/^typescript$/, 'TypeScript'], [/^@playwright\/test$|^playwright$/, 'Playwright'], [/^express$|^fastify$|^hono$/, 'Node.js'],
-]
-const FILES: [RegExp, string][] = [
-  [/^(?:pyproject\.toml|requirements\.txt|setup\.py)$/, 'Python'], [/^Cargo\.toml$/, 'Rust'], [/^go\.mod$/, 'Go'], [/^(?:pom\.xml|build\.gradle)$/, 'Java'], [/^build\.gradle\.kts$/, 'Kotlin'], [/\.(?:csproj|sln)$/, '.NET'], [/^Gemfile$/, 'Ruby'],
-  [/^composer\.json$/, 'PHP'], [/^pubspec\.yaml$/, 'Flutter'], [/\.uproject$/, 'Unreal Engine'], [/^project\.godot$/, 'Godot'], [/^ProjectSettings$/, 'Unity'], [/\.xcodeproj$|^Package\.swift$/, 'Swift'],
-]
 export function stackOf(folder: string): string {
-  const out = new Set<string>()
+  let names: string[] = [], deps = {}
+  try { names = readdirSync(folder) } catch { /* no folder says nothing */ }
   try {
-    for (const name of readdirSync(folder)) for (const [re, what] of FILES) if (re.test(name)) out.add(what)
-    const file = join(folder, 'package.json')
-    if (existsSync(file)) {
-      const j = JSON.parse(readFileSync(file, 'utf8'))
-      const deps = Object.keys({ ...j.dependencies, ...j.devDependencies })
-      for (const [re, what] of DEPS) if (deps.some((d) => re.test(d))) out.add(what)
-    }
-  } catch { /* no folder, or a file that cannot be read, says nothing */ }
-  return [...out].slice(0, 6).join(', ')
+    const j = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
+    deps = { ...j.dependencies, ...j.devDependencies }
+  } catch { /* nor does a file that is not there or cannot be read */ }
+  return stackFrom(names, Object.keys(deps)).join(', ')
 }

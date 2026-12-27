@@ -2,6 +2,8 @@ import type { Access, Act, AgentInfo, Block, Event, Pack, RoomMeta } from '../..
 import { oneLine } from '../../shared/command'
 import { habitRules } from '../../shared/habits'
 import { told } from '../../shared/hunt'
+import { firstOf, toCrew } from '../../shared/needs'
+import { told as fits } from '../../shared/setup'
 import { wolfpack, studioCore } from '../../shared/studio'
 import { binsOf, lentAs } from './reach'
 
@@ -133,7 +135,8 @@ const said = (e: Extract<Event, { kind: 'you' }>) => `${e.text}${e.files?.length
 
 export function line(e: Event, name: (id: string) => string): string | null {
   switch (e.kind) {
-    case 'you': return `Person: ${said(e)}`
+    // What Wolfpack was asked to do itself is told with what came of it, or it reads like a task.
+    case 'you': return e.setup ? null : `Person: ${said(e)}`
     case 'say': return e.error && !e.text ? null : `${name(e.who)}: ${e.text}${e.error === 'Stopped' ? ' [stopped by the person before it finished]' : ''}${acts(e.acts)}`
     case 'hands': return e.via === 'cli' ? `[${name(e.from)} started ${name(e.to)} from its own command line, outside the room${e.answer ? `. It printed: ${e.answer.slice(0, 800)}` : ''}]` : `${name(e.to)}, answering ${name(e.from)} ("${e.ask}"): ${e.answer}${e.error ? ' [broke off before it was done]' : ''}${acts(e.acts)}`
     case 'wall': return `[${name(e.from)} stopped (${e.reason}); ${e.to ? `${name(e.to)} took over` : 'nobody could take over'}]`
@@ -144,7 +147,7 @@ export function line(e: Event, name: (id: string) => string): string | null {
     case 'chose': return e.how === 'live' || e.how === 'kept' ? `[Person answered “${e.ask}”: ${e.label}]` : e.how ? null : `[Person chose: ${e.label}]`
     case 'pick': return `[Person picked ${name(e.who)}'s answer]`
     // A rewind changes the files under a session that remembers writing them.
-    case 'note': return e.undo ? `[Person rewound the folder: ${e.text} Edits made after that point are gone, so read a file again before building on it.]` : e.hunt ? told(e.hunt) : e.skill ? `[${e.text}]` : null
+    case 'note': return e.undo ? `[Person rewound the folder: ${e.text} Edits made after that point are gone, so read a file again before building on it.]` : e.hunt ? told(e.hunt) : e.setup ? fits(e.setup) : e.skill || e.told ? `[${e.text}]` : null
     case 'opt': return `[${name(e.by)} researched the person's message first${e.model ? ` on ${e.model}` : ''}${e.free ? ' (a free model)' : ''} and left this brief, so you do not have to look the ground up yourself. Verify it where you build on it:\n${e.text}]`
     default: return null
   }
@@ -158,9 +161,9 @@ export const REPLY = 'Your turn: reply to the person\'s latest message and do th
 // it was sent, and a crewmate's answer is kept as its own line in the room. An edited block is its
 // own text again and goes out as memory.
 function echoes(events: Event[]) {
-  const first = events.find((e) => e.kind === 'you')
+  const first = firstOf(events)
   return (b: Block) => {
-    if (b.id === 'brief') return first?.kind === 'you' && first.text === b.text ? first.id : ''
+    if (b.id === 'brief') return first?.text === b.text ? first.id : ''
     if (!b.id.startsWith('answer-')) return ''
     const e = events.find((x) => x.id === b.id.slice(7))
     return e?.kind === 'hands' && e.answer === b.text ? e.id : ''
@@ -204,7 +207,7 @@ export function prompt(meta: RoomMeta, events: Event[], me: string, task: string
   const past = at >= 0 ? fresh.slice(0, at) : fresh
   const after = at >= 0 ? fresh.slice(at + 1) : []
   // A research brief is long and about one message: once the person has moved on, its start is enough.
-  const latest = events.findLast((e) => e.kind === 'you')?.id
+  const latest = events.findLast(toCrew)?.id
   const lines = past.map((e) => {
     const l = line(e, name)
     return l && e.kind === 'opt' && e.for !== latest && l.length > 600 ? `${l.slice(0, 600)}…]` : l
@@ -261,10 +264,10 @@ const JOINING = 'You are joining this room for one task and have not seen the co
 export function briefing(meta: RoomMeta, events: Event[], me: string, task: string, resumed = false, recent: string[] = [], o: { now?: string; shown?: string[] } = {}) {
   const seen = meta.seen[me] ?? {}
   const asked = o.now ? events.find((e) => e.id === o.now && e.kind === 'you') : undefined
-  const last = events.findLast((e) => e.kind === 'you')
+  const last = events.findLast(toCrew)
   // A session that said or answered anything since the person's latest message has read it.
   const read = resumed && !!last && events.slice(events.indexOf(last) + 1).some((e) => (e.kind === 'say' && e.who === me) || (e.kind === 'hands' && e.to === me))
-  const latest = o.now === undefined && !recent.length && last?.kind === 'you' && !read ? last : undefined
+  const latest = o.now === undefined && !recent.length && last && !read ? last : undefined
   const shown = new Set([...(o.shown ?? []), asked?.id ?? '', latest?.id ?? ''].filter(Boolean))
   const echo = echoes(events)
   const answers = meta.blocks.filter((b) => b.id.startsWith('answer-'))
@@ -295,7 +298,7 @@ export function briefing(meta: RoomMeta, events: Event[], me: string, task: stri
     memory ? `What the room knows${resumed ? ', changed since you last looked' : ''}:\n\n${memory}` : '',
     files.length ? `Files changed in this room so far:\n${files.map((f) => `- ${f}`).join('\n')}` : '',
     recent.length ? `The last few lines of the room:\n\n${recent.join('\n\n')}` : '',
-    latest?.kind === 'you' ? `The person's latest message:\n${said(latest)}` : '',
+    latest ? `The person's latest message:\n${said(latest)}` : '',
     ask,
   ].filter(Boolean).join('\n\n---\n\n')
   return { text: tail, history: [] as string[], tail, sent: memory.length + size(repeated), full: size(meta.blocks), seen: Object.fromEntries([...given, ...repeated, ...held].map((b) => [b.id, b.v])) }

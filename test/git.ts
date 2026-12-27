@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
 import { test } from 'node:test'
@@ -204,6 +204,16 @@ test('git status: branch, upstream, counts and one row per file, as git itself s
     assert.equal(nextAction(s).label, 'Commit')
   })
 })
+
+test('git status: looking takes no lock, so it is never in the way of a commit', async () => withRepo(async ({ dir }) => {
+  // git would write down the new time of the file, which it needs the lock for.
+  utimesSync(join(dir, 'a.txt'), 1e9, 1e9)
+  const index = readFileSync(join(dir, '.git/index'))
+  assert.deepEqual((await gitStatus(dir)).files, [])
+  assert.ok(readFileSync(join(dir, '.git/index')).equals(index))
+  ok(dir, 'status', '--porcelain')
+  assert.ok(!readFileSync(join(dir, '.git/index')).equals(index), 'which git does when it is not told otherwise')
+}))
 
 test('git commit: only the ticked files go in, the rest keeps the state it had', async () => {
   await withRepo(async ({ dir }) => {

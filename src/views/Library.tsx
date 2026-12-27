@@ -27,8 +27,9 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'skills', name: 'Skills' },
 ]
 
-export function Library({ go, say }: { go: (v: View) => void; say: (t: string) => void }) {
-  const [tab, setTab] = useState<Tab>(() => { const t = sessionStorage.getItem('lb.libtab'); return TABS.find((x) => x.id === t)?.id ?? 'playbooks' })
+// tool: one the person comes here for, with its card open.
+export function Library({ tool, go, say }: { tool?: string; go: (v: View) => void; say: (t: string) => void }) {
+  const [tab, setTab] = useState<Tab>(() => { const t = tool ? 'tools' : sessionStorage.getItem('lb.libtab'); return TABS.find((x) => x.id === t)?.id ?? 'playbooks' })
   const [q, setQ] = useState('')
   useEffect(() => { sessionStorage.setItem('lb.libtab', tab) }, [tab])
   const skills = useApp((s) => s.skills)
@@ -53,7 +54,7 @@ export function Library({ go, say }: { go: (v: View) => void; say: (t: string) =
         </div>
         <div key={tab} className="libbody">
           {tab === 'playbooks' && <Playbooks q={q} go={go} />}
-          {tab === 'tools' && <Tools q={q} go={go} say={say} />}
+          {tab === 'tools' && <Tools q={q} first={tool} go={go} say={say} />}
           {tab === 'packs' && <Packs q={q} go={go} say={say} />}
           {tab === 'habits' && <Habits q={q} />}
           {tab === 'skills' && <Skills q={q} installed={installed} go={go} say={say} />}
@@ -232,9 +233,9 @@ function OffLimits({ never, set }: { never: PcApp[]; set: (n: PcApp[]) => void }
   )
 }
 
-function Tools({ q, go, say }: { q: string; go: (v: View) => void; say: (t: string) => void }) {
+function Tools({ q, first, go, say }: { q: string; first?: string; go: (v: View) => void; say: (t: string) => void }) {
   const [states, setStates] = useState<ToolState[]>([])
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(first ?? null)
   useEffect(() => {
     desk.call('tools').then((s) => s && setStates(s))
     return desk.on('tools', setStates)
@@ -258,7 +259,7 @@ function Tools({ q, go, say }: { q: string; go: (v: View) => void; say: (t: stri
           <section key={g} className="group">
             <h2>{g}</h2>
             <div className="tools">
-              {list.map((t, i) => <ToolCard key={t.id} t={t} i={i} s={state(t.id)} open={open === t.id} toggle={() => setOpen(open === t.id ? null : t.id)} say={say} />)}
+              {list.map((t, i) => <ToolCard key={t.id} t={t} i={i} s={state(t.id)} first={first === t.id} open={open === t.id} toggle={() => setOpen(open === t.id ? null : t.id)} say={say} />)}
             </div>
           </section>
         )
@@ -267,7 +268,10 @@ function Tools({ q, go, say }: { q: string; go: (v: View) => void; say: (t: stri
   )
 }
 
-function ToolCard({ t, i, s, open, toggle, say }: { t: CatalogTool; i: number; s?: ToolState; open: boolean; toggle: () => void; say: (t: string) => void }) {
+function ToolCard({ t, i, s, first, open, toggle, say }: { t: CatalogTool; i: number; s?: ToolState; first?: boolean; open: boolean; toggle: () => void; say: (t: string) => void }) {
+  const card = useRef<HTMLDivElement>(null)
+  // The one that was come for is in view, with the keyboard on its name.
+  useEffect(() => { if (first) { card.current?.scrollIntoView({ block: 'center' }); card.current?.querySelector('button')?.focus({ preventScroll: true }) } }, [first])
   const conf = useApp((x) => x.settings.tools?.[t.id])
   const [secrets, setSecrets] = useState<Record<string, string>>({})
   const [have, setHave] = useState<Record<string, boolean>>({})
@@ -295,7 +299,7 @@ function ToolCard({ t, i, s, open, toggle, say }: { t: CatalogTool; i: number; s
   }
 
   return (
-    <div className={`tool${open ? ' open' : ''} ${state}`} style={{ '--i': i } as CSSProperties}>
+    <div ref={card} className={`tool${open ? ' open' : ''} ${state}`} style={{ '--i': i } as CSSProperties}>
       <div className="toolhead">
         <button className="grow toolmain" onClick={toggle}>
           <b>{t.name}</b>

@@ -60,6 +60,7 @@ import { STANDARD } from './live'
 import { Workshop } from './workshop'
 import { commands, expand, reread } from './commands'
 import { SkillHub } from './skillhub'
+import { Setups } from './setup'
 import { pictures } from './pictures'
 import { SCHEME, Served, shapeOf } from './media'
 import { isModel, isShown, isVideo } from '../shared/pictures'
@@ -757,6 +758,17 @@ function wire() {
     if ('done' in r) { reskilled(); if (typeof o.room === 'string') engine.skilled(o.room, r.done) }
     return r
   })
+  // What /setup offers for the project of a room: how each stands, and one set up or taken out.
+  const setups = new Setups({
+    data: store.dir, room: (id) => store.room(id), events: (id) => store.events(id), trash: (path) => shell.trashItem(path),
+    tools: { on: (id) => !!store.settings.tools?.[id]?.on, missing: (t) => toolbox.missing(t), set: (id, on) => toolbox.configure(id, { on }) },
+    flows, ready: () => engine.agents.filter((a) => !engine.why(a.id)).map((a) => a.id),
+    claude: () => ({ home: process.env.LB_COMMANDS_HOME ? join(process.env.LB_COMMANDS_HOME, '.claude') : mainHome('claude'), version: engine.agents.find((a) => a.id === 'claude')?.version }),
+    note: (room, text) => engine.fitted(room, text), emit, reread: reskilled,
+  })
+  h('setup:state', (room: string, ref: string) => setups.state(String(room), String(ref)))
+  h('setup:apply', (room: string, ref: string, ids: string[], scope: string) => setups.apply(String(room), String(ref), Array.isArray(ids) ? ids.map(String) : [], scope === 'everyone' ? 'everyone' : 'me'))
+  h('setup:remove', (room: string, ref: string, id: string, from: string) => setups.remove(String(room), String(ref), String(id), from === 'everyone' ? 'everyone' : 'me'))
   h('skill:uninstall', async (dirs: string[]) => { const n = await skillhub.remove(Array.isArray(dirs) ? dirs.map(String) : []); reskilled(); return n })
   // The Workshop's rooms, the one used last first.
   const built = () => engine.summaries().filter((r) => r.pack === 'workshop' && r.workspace === workshop.dir).sort((a, b) => b.updated - a.updated)

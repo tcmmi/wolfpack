@@ -5,6 +5,7 @@ import { CrewMenu } from '../ui/ModelPicker'
 import { ThinkingPill } from '../ui/Thinking'
 import { Waiting } from '../ui/Pictures'
 import { huntOf } from '../../shared/hunt'
+import { setupOf } from '../../shared/setup'
 import { FILES_ONLY } from '../../shared/pictures'
 import { IconClip, IconClock, IconClose, IconEdit, IconFile, IconFolder, IconJump, IconOptimize, IconSplit, IconStudio, IconStop, IconUp } from '../ui/icons'
 import { agentOf, desk, machine, mod, reason, unavailable, useApp, type Access } from '../lib/desk'
@@ -31,7 +32,7 @@ type Command = { name: string; agent: string; from: string; description: string;
 // While the room is busy, Enter queues a message to go when the crew is done and Send now (Ctrl or
 // Cmd with Enter) stops what runs and sends it at once. Stop stays in reach the whole time.
 // asking: an agent is holding its turn for an answer, so what is typed here is that answer.
-export function Composer({ crew, setCrew, onSend, onSendNow, working = '', asking = '', askingAt = '', queued = 0, access, setAccess, busy = false, onStop, arena = false, setArena, studio = false, setStudio, opt = false, setOpt, draft, autoFocus = true, placeholder, pack, folder, room, onBackground, replacing, onRedo, onLeave, onAside }: {
+export function Composer({ crew, setCrew, onSend, onSendNow, working = '', asking = '', askingAt = '', queued = 0, access, setAccess, busy = false, onStop, arena = false, setArena, studio = false, setStudio, opt = false, setOpt, draft, autoFocus = true, placeholder, pack, folder, room, onBackground, replacing, onRedo, onLeave, onAside, onSetup }: {
   crew: string[]; setCrew: (c: string[]) => void; onSend: (t: string, files?: string[]) => void; onSendNow?: (t: string, files?: string[]) => void; working?: string; asking?: string; askingAt?: string; queued?: number; access: Access; setAccess: (a: Access) => void
   busy?: boolean; onStop?: () => void; arena?: boolean; setArena?: (a: boolean) => void; studio?: boolean; setStudio?: (on: boolean) => void; opt?: boolean; setOpt?: (on: boolean) => void; draft?: { text: string; files?: string[]; n: number; merge?: boolean }; autoFocus?: boolean; placeholder?: string; pack?: string; folder?: string; room?: string
   // Home: Ctrl+Enter starts the room and leaves the person where they are.
@@ -39,6 +40,8 @@ export function Composer({ crew, setCrew, onSend, onSendNow, working = '', askin
   replacing?: Replacing; onRedo?: (t: string, files: string[] | undefined, restore: boolean) => void; onLeave?: () => void
   // /btw: a question asked beside the room.
   onAside?: (question: string) => void
+  // /setup: what fits the project in the folder. Nothing else goes with it, so it is sent at once.
+  onSetup?: () => void
 }) {
   const key = room ?? HOME
   // Home keeps its draft under the key drafts.ts reserves for it.
@@ -248,6 +251,10 @@ export function Composer({ crew, setCrew, onSend, onSendNow, working = '', askin
     }, 70)
     return () => { on = false; clearTimeout(t) }
   }, [!!mention, asked, room, folder])
+  // A command of the person's own with the same name comes first, and a message that is being changed
+  // is sent the usual way.
+  const setup = replacing || commands.some((c) => c.name === 'setup') ? undefined : onSetup
+  const settingUp = !!setup && setupOf(text.trim())
   // What the Skill researcher is to look for is no longer the name of a command.
   const slash = /^\/skills\s/i.test(before) ? null : before.match(/^\/([\w: -]*)$/)
   let suggestions: Suggestion[] = []
@@ -269,7 +276,7 @@ export function Composer({ crew, setCrew, onSend, onSendNow, working = '', askin
     const checks = packs.find((p) => p.id === pack)?.checks ?? []
     const own = (c: Command) => (crew.includes(c.agent) ? 0 : 1)
     suggestions = ([
-      ...builtins(setAccess, setStudio, studio, setArena, arena, !!onAside && !commands.some((c) => c.name === 'btw'), optToggle, opt).filter((b) => b.key.slice(2).startsWith(q.trim())),
+      ...builtins(setAccess, setStudio, studio, setArena, arena, !!onAside && !commands.some((c) => c.name === 'btw'), optToggle, opt, setup).filter((b) => b.key.slice(2).startsWith(q.trim())),
       ...[...commands].sort((a, b) => own(a) - own(b)).map((c) => ({ key: `c-${c.agent}-${c.name}`, label: `/${c.name}`, hint: `${c.from}${c.description ? ` · ${c.description}` : ''}`, insert: `/${c.name} `, mark: agentOf(c.agent, agents).mark })),
       ...checks.map((c) => ({ key: c.command, label: c.label, hint: c.command, insert: `!${c.command}` })),
       ...skills.map((s) => ({ key: s.id, label: s.name, hint: `Skill, ${s.steps.length} step${s.steps.length === 1 ? '' : 's'}`, insert: `${s.brief}\n\nSteps that worked last time:\n${s.steps.map((x) => `- ${x}`).join('\n')}` })),
@@ -279,7 +286,15 @@ export function Composer({ crew, setCrew, onSend, onSendNow, working = '', askin
   // Escape puts the list away until the text changes.
   if (shut === before) suggestions = []
   const pickSuggestion = (s: Suggestion) => {
-    if (s.run) { s.run(); setText(''); setCaret(0); return }
+    if (s.run) {
+      s.run()
+      // What stands behind the caret is a message of its own and stays, but not the end of the command itself.
+      const rest = text.slice(caret), word = /^[\w-]*/.exec(rest)![0]
+      setText(rest.slice(s.label.toLowerCase().startsWith((before + word).toLowerCase()) ? word.length : 0).trimStart())
+      place.current = 0
+      setCaret(0)
+      return
+    }
     const start = mention ? caret - mention[2].length - 1 : 0
     const next = text.slice(0, start) + s.insert + text.slice(caret)
     setText(next)
@@ -331,10 +346,10 @@ export function Composer({ crew, setCrew, onSend, onSendNow, working = '', askin
       return
     }
     // A slash command runs in Wolfpack, or becomes the instructions it stands for; an unknown one
-    // goes as typed.
-    const cmd = needs ? null : message.match(/^\/([\w:-]+)(?:\s+([\s\S]*))?$/)
+    // goes as typed, and so does /setup for a room that starts in the background.
+    const cmd = needs || (background && settingUp) ? null : message.match(/^\/([\w:-]+)(?:\s+([\s\S]*))?$/)
     if (cmd) {
-      const b = builtins(setAccess, setStudio, studio, setArena, arena, false, optToggle, opt).find((x) => x.key.slice(2) === cmd[1].toLowerCase())
+      const b = builtins(setAccess, setStudio, studio, setArena, arena, false, optToggle, opt, setup).find((x) => x.key.slice(2) === cmd[1].toLowerCase())
       if (b?.run && !cmd[2]) { b.run(); setText(''); setCaret(0); return }
       const matches = commands.filter((c) => c.name === cmd[1])
       const c = matches.find((x) => x.agent === crew[0]) ?? matches.find((x) => crew.includes(x.agent)) ?? matches[0]
@@ -451,7 +466,9 @@ export function Composer({ crew, setCrew, onSend, onSendNow, working = '', askin
         onKeyDown={(e) => {
           if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'v') asText.current = performance.now()
           if (replacing && e.key === 'Escape' && !suggestions.length) { e.preventDefault(); e.stopPropagation(); return leave() }
-          if (suggestions.length) {
+          // On Home this starts the room in the background, for /setup too, though its list is open.
+          const aside = !busy && !!onBackground && (e.ctrlKey || e.metaKey)
+          if (suggestions.length && !(aside && settingUp)) {
             if (e.key === 'ArrowDown') { e.preventDefault(); return setAt(at + 1) }
             if (e.key === 'ArrowUp') { e.preventDefault(); return setAt(at - 1 + suggestions.length) }
             if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing)) { e.preventDefault(); return pickSuggestion(suggestions[at % suggestions.length]) }
@@ -463,7 +480,7 @@ export function Composer({ crew, setCrew, onSend, onSendNow, working = '', askin
           const recall = (to: number) => { e.preventDefault(); setPast(to); setText(to < 0 ? '' : sent[to]); setCaret(0); requestAnimationFrame(() => el.setSelectionRange(0, 0)) }
           if (e.key === 'ArrowUp' && !e.shiftKey && (past >= 0 ? el.selectionStart === 0 : !text) && past + 1 < sent.length) return recall(past + 1)
           if (e.key === 'ArrowDown' && !e.shiftKey && past >= 0 && el.selectionEnd === text.length) return recall(past - 1)
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(busy && (e.ctrlKey || e.metaKey), !busy && !!onBackground && (e.ctrlKey || e.metaKey)) }
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(busy && (e.ctrlKey || e.metaKey), aside) }
         }} />
       {needs && <p className="huntsay" role="status">{lacking ? 'Say what the skills are for. Put a comma between several.' : 'The crew takes these words to skill directories, GitHub and the web.'}</p>}
       <div className="cbar" ref={bar}>
@@ -540,8 +557,9 @@ export function Composer({ crew, setCrew, onSend, onSendNow, working = '', askin
   )
 }
 
-// What Wolfpack does itself when typed after a slash: find skills, switch mode, Expert and side by side.
-function builtins(setAccess: (a: Access) => void, setStudio: ((on: boolean) => void) | undefined, studio: boolean, setArena: ((a: boolean) => void) | undefined, arena: boolean, aside: boolean, setOpt?: (on: boolean) => void, opt = false): Suggestion[] {
+// What Wolfpack does itself when typed after a slash: find skills, set a project up, switch mode,
+// Expert and side by side.
+function builtins(setAccess: (a: Access) => void, setStudio: ((on: boolean) => void) | undefined, studio: boolean, setArena: ((a: boolean) => void) | undefined, arena: boolean, aside: boolean, setOpt?: (on: boolean) => void, opt = false, setup?: () => void): Suggestion[] {
   const list: Suggestion[] = [
     { key: 'b-skills', label: '/skills', hint: 'Wolfpack · Skill researcher: the crew finds the best agent skills for what you name', insert: '/skills ' },
     { key: 'b-plan', label: '/plan', hint: 'Wolfpack · Plan mode: agents read and propose, nothing changes', insert: '', run: () => setAccess('plan') },
@@ -549,6 +567,7 @@ function builtins(setAccess: (a: Access) => void, setStudio: ((on: boolean) => v
     { key: 'b-auto', label: '/auto', hint: 'Wolfpack · Auto mode: agents work inside the folder', insert: '', run: () => setAccess('workspace') },
     { key: 'b-full', label: '/full', hint: 'Wolfpack · Full access to this computer', insert: '', run: () => setAccess('full') },
   ]
+  if (setup) list.splice(1, 0, { key: 'b-setup', label: '/setup', hint: 'Wolfpack · Looks through this project and offers the hooks, skills and tools that fit it', insert: '', run: setup })
   if (aside) list.push({ key: 'b-btw', label: '/btw', hint: 'Wolfpack · A side question, answered beside the room without entering it', insert: '/btw ' })
   if (setStudio) list.push({ key: 'b-expert', label: '/expert', hint: `Wolfpack · Turn Expert ${studio ? 'off' : 'on'}`, insert: '', run: () => setStudio(!studio) })
   if (setOpt) list.push({ key: 'b-optimize', label: '/optimize', hint: `Wolfpack · Prompt optimization ${opt ? 'off' : 'on'}: a free or cheap model researches the folder first and briefs the crew`, insert: '', run: () => setOpt(!opt) })

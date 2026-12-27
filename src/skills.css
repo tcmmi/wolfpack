@@ -82,6 +82,7 @@
 .btn .loader{flex:none}
 
 @container (max-width:470px){
+  .setupout{grid-column:1/-1}
   .huntskill{grid-template-columns:20px minmax(0,1fr)}
   .huntacts{grid-column:2;margin-top:9px}
   .huntsofar{padding-left:14px}
@@ -90,6 +91,30 @@
   .huntfoot>.btn:last-child{flex:1 1 auto}
   .huntwent{display:none}
 }
+
+/* What fits a project, after /setup (ui/Setup.tsx): the same card, in groups. */
+.subs.setup header{height:auto;min-height:44px;padding:11px 14px;white-space:normal}
+.setup header .meta{white-space:nowrap}
+.setup .huntneed h4 small{margin-left:9px;font-size:12px;font-weight:400;color:var(--faint)}
+.setup .huntskill .huntwhy{display:block}
+.setup .huntfacts{margin-top:3px}
+.setup .huntbox.off{color:var(--faint)}
+.setup :is(.huntbox,.hunthas).old{color:var(--warn)}
+.setup .hunthas .linkbtn{margin-left:10px;font-size:12px;color:var(--dim)}
+.hunt .setupwhy{margin-top:5px;font-size:12.5px;line-height:18px;color:var(--dim);overflow-wrap:anywhere}
+.setupwhy .linkbtn{margin-left:8px}
+.hunt .setupbad{color:var(--bad)}
+.setup :is(.huntnote,.setupwhy) code{font-size:11.5px;color:var(--ink);overflow-wrap:anywhere}
+.setupfresh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.hunt .setupfresh p{flex:1 1 220px;min-width:0;font-size:12.5px;line-height:19px;color:var(--dim)}
+.setupelse{display:flex;flex-wrap:wrap;gap:4px 20px;padding:0 14px 14px}
+.setupelse .linkbtn{color:var(--dim)}
+.setupout{grid-column:2/-1;min-width:0;margin-top:11px;animation:fadein 180ms var(--out) both}
+.setupout summary>span{display:flex;flex-direction:column;min-width:0}
+.setupout .skillfile pre{background:none}
+.hunt .setupwords{padding:11px 12px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px;line-height:19px;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+/* While it looks: nothing for a small folder, which is done before anybody could read it. */
+.fitting{animation:fadein 240ms 280ms var(--out) both}
 
 /* The sheet: the head and the choice stay, what is read scrolls between them. */
 .sheetcard.skillsheet{width:min(720px,calc(100vw - 48px));max-height:min(860px,calc(100vh - 64px));padding:0;gap:0;overflow:hidden}

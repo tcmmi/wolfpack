@@ -1922,6 +1922,9 @@ test('flows: a step is judged only by what it added to the room', async () => {
   ] as Event[]
   assert.equal(stepResult(events, 0).ok, true)
   assert.deepEqual(stepResult(events, 2), { text: '', ok: false, stopped: false }, 'step one\'s answer does not count for step two')
+  const note = { id: '5', at: 5, kind: 'note', text: 'Looked through the project.' } as Event
+  assert.deepEqual([stepResult([...events, note], 2).ok, stepResult([...events, { ...note, setup: { at: '/shop' } } as Event], 2)], [false, { text: 'Looked through the project.', ok: true, stopped: false }], 'what /setup found is an answer')
+  assert.equal(stepResult([...events, { ...note, text: 'The folder of this room is not there.', told: true } as Event], 2).ok, false, 'and that it could not look is none')
 })
 
 test('band patterns: every one stays in range, holds still for a still frame, and a visit picks a new one', async () => {

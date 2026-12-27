@@ -18,7 +18,7 @@ const words = (e: Extract<Event, { kind: 'you' }>) => {
 }
 
 export function Marks({ box, column, events }: { box: RefObject<HTMLDivElement | null>; column: RefObject<HTMLDivElement | null>; events: Event[] }) {
-  const mine = events.filter((e): e is Extract<Event, { kind: 'you' }> => e.kind === 'you' && !e.inside && !e.hunt)
+  const mine = events.filter((e): e is Extract<Event, { kind: 'you' }> => e.kind === 'you' && !e.inside && !e.hunt && !e.setup)
   const [laid, setLaid] = useState<Laid | null>(null)
   const track = useRef<HTMLElement>(null)
   const now = useRef(mine)

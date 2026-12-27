@@ -5,7 +5,7 @@ export type View =
   | { name: 'room'; id: string; focus?: string }
   | { name: 'new'; skill?: Skill; pack?: string; text?: string; send?: boolean; crew?: string[] }
   | { name: 'agents'; add?: boolean; id?: string } | { name: 'free' } | { name: 'settings'; edit?: string } | { name: 'usage' } | { name: 'savings' }
-  | { name: 'library' } | { name: 'browser' } | { name: 'waiting' } | { name: 'workshop' }
+  | { name: 'library'; tool?: string } | { name: 'browser' } | { name: 'waiting' } | { name: 'workshop' }
   | { name: 'flows'; edit?: string; template?: string }
 
 export const titles: Record<View['name'], string> = {

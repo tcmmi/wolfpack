@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, test, type TestContext } from 'node:test'
@@ -104,6 +104,25 @@ test('telegram: a choice that runs a command, makes a flow or tries again is mad
   assert.equal(existsSync(join(b.work, 'proved.txt')), false)
   b.tap(`d:${b.room}:card-1:3`)
   await until('the other choice is taken', () => b.store.events(b.room).some((e) => e.kind === 'chose' && e.label === 'Leave it'))
+})
+
+test('telegram: what /setup finds is what is sent, and that it is set up on the computer', async (t) => {
+  const b = await bot(t)
+  writeFileSync(join(b.work, 'package.json'), JSON.stringify({ dependencies: { react: '19' } }))
+  b.engine.send(b.room, 'Say hello', 'full')
+  await b.engine.idle(b.room)
+  b.engine.send(b.room, '/setup', 'full')
+  await b.engine.idle(b.room)
+  await b.remote.forward(b.room, 'Looked through the project. See what fits it')
+  assert.match(b.last().text, /^Say hello: Looked through the project\. It is made with React\. What fits it: MCP servers: Context7\. You can set it up in this room on the computer\.$/)
+  assert.doesNotMatch(b.last().text, /Claude:/, 'not the last answer of an agent')
+  b.engine.fitted(b.room, 'Set up for you: the MCP server Context7.')
+  await b.remote.forward(b.room, '')
+  assert.match(b.last().text, /: Set up for you: the MCP server Context7\.$/)
+  // For what was asked after it, it is no answer, also where no words came back.
+  b.store.append(b.room, { id: 'next', at: Date.now(), kind: 'you', text: 'Fix the list' })
+  await b.remote.forward(b.room, 'Done')
+  assert.match(b.last().text, /^Say hello, Claude:/)
 })
 
 test('telegram: a line starting with ! is not run, and messages go in Auto at most', async (t) => {

@@ -118,6 +118,18 @@ type Record_ = { id: string; name: string; repo: string; url: string; mark: stri
 export type Where = 'everywhere' | 'folder'
 export type Installed = { done: InstalledSkill } | { taken: { name: string; repo?: string } } | { changed: SkillPage }
 
+// Takes a file or a folder away so it can be brought back. A link only loses the link.
+export async function putAway(path: string, o: { data: string; trash(path: string): Promise<void> }) {
+  if (lstatSync(path).isSymbolicLink()) { unlinkSync(path); return }
+  try { await o.trash(path) } catch {}
+  if (!existsSync(path)) return
+  // No recycle bin here, as on a network drive: Wolfpack keeps it instead.
+  const to = join(o.data, 'skills-removed', `${basename(path)}-${Date.now()}`)
+  mkdirSync(dirname(to), { recursive: true })
+  cpSync(path, to, { recursive: true })
+  rmSync(path, { recursive: true, force: true })
+}
+
 export class SkillHub {
   private resting = new Map<string, number>()
   private busy = new Map<string, { n: number; line: (() => void)[] }>()
@@ -494,18 +506,6 @@ export class SkillHub {
     return out.sort((a, b) => a.name.localeCompare(b.name))
   }
 
-  // Takes a folder away so it can be brought back. A link only loses the link.
-  private async away(dir: string) {
-    if (lstatSync(dir).isSymbolicLink()) { unlinkSync(dir); return }
-    try { await this.o.trash(dir) } catch {}
-    if (!existsSync(dir)) return
-    // No recycle bin here, as on a network drive: Wolfpack keeps it instead.
-    const to = join(this.o.data, 'skills-removed', `${basename(dir)}-${Date.now()}`)
-    mkdirSync(dirname(to), { recursive: true })
-    cpSync(dir, to, { recursive: true })
-    rmSync(dir, { recursive: true, force: true })
-  }
-
   // What is written is what was checked and shown: mark is the version the person saw, and when the
   // skill has changed since, they see it again first. A skill of that name that is already there
   // stays unless they said to replace it.
@@ -534,7 +534,7 @@ export class SkillHub {
           writeFileSync(to, f.data)
           if (f.run && process.platform !== 'win32') chmodSync(to, 0o755)
         }
-        if (there.includes(dir)) await this.away(dir)
+        if (there.includes(dir)) await putAway(dir, this.o)
         // Windows holds a new folder for a moment while it is scanned, and refuses to rename it.
         try { renameSync(temp, dir) } catch { cpSync(temp, dir, { recursive: true }) }
       } finally { rmSync(temp, { recursive: true, force: true }) }
@@ -554,7 +554,7 @@ export class SkillHub {
     let n = 0
     for (const b of book) for (const d of [...b.dirs]) {
       if (!wanted.has(resolve(d))) continue
-      if (this.put([b], d)) { await this.away(d); n++ }
+      if (this.put([b], d)) { await putAway(d, this.o); n++ }
       b.dirs = b.dirs.filter((x) => x !== d)
     }
     this.write(book.filter((b) => b.dirs.length))

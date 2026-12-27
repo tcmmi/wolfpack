@@ -23,6 +23,11 @@ const MAX_OUT = 60000
 const MAX_WHOLE = 5_000_000
 
 const keyOf = (tool: string, secret: string) => `tool:${tool}:${secret}`
+// What a server that stopped says about why. npm names the reason early and ends with where its log is.
+export const stoppedOn = (log: string[]) => {
+  const said = log.filter((l) => l.trim() && !/complete log of this run/.test(l))
+  return said.find((l) => /^npm (?:error|ERR!) .*(?:\bfailed\b|\b404\b)/.test(l)) ?? said.at(-1) ?? ''
+}
 
 // Runs the MCP servers a person switched on, over stdio, and lends their tools to every agent
 // through the room's own MCP server. Servers start once and stay up while the app is open.
@@ -122,7 +127,7 @@ export class Toolbox {
       if (this.servers.get(id) !== server) return
       this.servers.delete(id)
       for (const p of server.pending.values()) p.fail(new Error('The tool stopped'))
-      const last = server.log.filter((l) => l.trim()).at(-1) ?? ''
+      const last = stoppedOn(server.log)
       this.set({ id, state: 'error', tools: [], error: `Stopped${code !== null ? ` with code ${code}` : ''}${last ? `: ${last.slice(0, 200)}` : ''}` })
     })
     child.on('error', (e) => this.set({ id, state: 'error', tools: [], error: e.message }))

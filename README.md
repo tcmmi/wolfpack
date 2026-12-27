@@ -70,6 +70,8 @@ An agent can say the tests pass without having run them. So Wolfpack looks for a
 
 The Library has playbooks for work that comes up again, such as fixing a bug from an issue or reviewing a pull request. A pack sets up a room for one field, such as research or SEO. Switch a tool on once, and Claude Code, Codex, Gemini and others can use it in every room.
 
+In a project of your own, type `/setup`. Wolfpack looks through it, shows the hooks, skills, MCP servers, subagents and automations that fit, and sets up the ones you tick, for you alone or for everyone who works on it.
+
 <p>
   <picture>
     <source media="(max-width: 600px)" srcset=".github/assets/page/the-library-phone.webp">
@@ -197,6 +199,7 @@ A room is a task with its own crew and folder. If you don’t pick a folder, Wol
 | **Proof** | Claims about tests, the build, types, lint or a push are held against what really ran after the last edit. |
 | **Ratings** | Each answer you keep side by side counts for that agent in this kind of work. Usage shows who leads in what. |
 | **Skill researcher** | Type `/skills` and what you need. The crew searches skill directories, GitHub and the web at the same time, one agent compares what they bring back, and you install the best with one click. |
+| **Project setup** | Type `/setup`. Each thing that fits your project says what in it speaks for it and shows, word for word, what it writes. Files of yours are never written over. Type it again later, and it offers to bring up to date what your project has outgrown. Each thing can be taken out again. |
 | **Second tries** | Rewind takes the folder back to where it was before a message. A room can also be forked, replayed or exported. |
 | **Built in** | A browser your agents can use while you watch, a terminal, your files, and git with commits, pushes and pull requests. |
 | **Packs** | A pack is a small JSON file with a brief for the crew, ideas to start from and checks to run. [docs/packs.md](docs/packs.md) shows how to write your own. |
