@@ -807,14 +807,16 @@ test('setup: only for me holds where a link or a repository of its own is in the
   const link = (to: string, at: string) => symlinkSync(to, at, process.platform === 'win32' ? 'junction' : 'dir')
   const all = ['protect-files', 'write-tests', 'code-reviewer'], mine = { 'protect-files': 'me', 'write-tests': 'me', 'code-reviewer': 'me' }
   const through = async (dir: string, repo: string) => {
-    const was = [tree(dir), excluded(repo), status(repo)], c = await card(dir)
+    // The link may be new to git itself, which it is on a Mac and on Linux and is not on Windows.
+    const offered = async () => (await gitStatus(dir)).files.map((f) => f.path).sort()
+    const was = [tree(dir), excluded(repo), status(repo)], own = await offered(), c = await card(dir)
     await c.apply(all)
     assert.deepEqual([standing(await c.state()), status(repo)], [mine, was[2]], dir)
     // For everyone it is there to be committed where it really is, which is all the commit sheet offers,
     // and taken out it leaves the link.
     await c.apply(all, 'everyone')
     const s = await c.state()
-    assert.deepEqual([standing(s), [...(s.fresh ?? [])].sort()], [Object.fromEntries(all.map((id) => [id, 'everyone'])), (await gitStatus(dir)).files.map((f) => f.path).sort()], dir)
+    assert.deepEqual([standing(s), [...(s.fresh ?? [])].sort()], [Object.fromEntries(all.map((id) => [id, 'everyone'])), (await offered()).filter((f) => !own.includes(f))], dir)
     assert.ok(s.fresh!.length >= 4, dir)
     for (const id of all) await c.remove(id)
     assert.deepEqual([tree(dir), excluded(repo), status(repo)], was, dir)
@@ -889,7 +891,8 @@ test('setup: whatever else is in these folders, the card still works', async () 
 })
 
 test('setup: two folders of one repository have one list of what git leaves out', async () => {
-  const home = inGit(project(SHOP)), other = join(dirname(home), 'other'), all = ['protect-files', 'write-tests']
+  // The other has a long name, as they get from a branch, and what is said of it is said to the end.
+  const home = inGit(project(SHOP)), other = join(dirname(home), 'shop-checkout-with-saved-addresses-and-gift-cards-for-returning-customers'), all = ['protect-files', 'write-tests']
   git(home, 'worktree', 'add', other, '-b', 'other')
   const clean = excluded(home), a = await card(home), b = await card(other)
   const both = async (want: object) => { for (const c of [a, b]) assert.deepEqual(standing(await c.state()), want); assert.deepEqual([status(home), status(other)], [[], []]) }
@@ -909,7 +912,7 @@ test('setup: two folders of one repository have one list of what git leaves out'
   // The other way round: what waits to be committed in the one would be lost to git.
   await b.apply(['write-tests'], 'everyone')
   await a.apply(['write-tests'])
-  assert.match((await a.state()).rows['write-tests'].error!, /^\.claude\/skills\/write-tests\/SKILL\.md is in .*other and not committed yet, and git has one list .* Commit it there first\.$/)
+  assert.match((await a.state()).rows['write-tests'].error!, /^\.claude\/skills\/write-tests\/SKILL\.md is in .*customers and not committed yet, and git has one list .* Commit it there first\.$/)
   assert.deepEqual([status(home), status(other).length, tree(home).includes('.claude/skills/write-tests/SKILL.md')], [[], 2, false])
   git(other, 'add', '-A'); git(other, 'commit', '-m', 'Skill')
   await a.apply(['write-tests'])

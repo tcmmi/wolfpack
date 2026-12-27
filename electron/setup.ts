@@ -527,4 +527,8 @@ export class Setups {
   }
 }
 
-const said = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 240).replace(/[^.!?]$/, '$&.')
+// What went wrong, as a sentence. Only another program says more than fits on the card, and then it shows.
+const said = (e: unknown) => {
+  const t = e instanceof Error ? e.message : String(e)
+  return t.length > 600 ? `${t.slice(0, 600)}…` : t.replace(/[^.!?]$/, '$&.')
+}
