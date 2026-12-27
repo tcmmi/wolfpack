@@ -725,6 +725,12 @@ export function acp(t: Turn): { parser: { turn: ReturnType<typeof newTurn>; line
 
 // The options a new session lists, from a tool started only to be asked. Nothing is sent to a model.
 export async function listed(path: string, args: string[], cwd: string, env: Record<string, string | undefined>): Promise<Option[]> {
+  const made = await opened(path, args, cwd, env)
+  return Array.isArray(made?.configOptions) ? made.configOptions as Option[] : []
+}
+
+// What a tool says of a session it was started for only to be asked. No message is sent.
+export async function opened(path: string, args: string[], cwd: string, env: Record<string, string | undefined>): Promise<any> {
   const child = launch(path, args, { cwd, env, stdio: ['pipe', 'pipe', 'ignore'] })
   const wire = rpc({}, () => {})
   wire.connect((o) => { child.stdin?.write(`${JSON.stringify(o)}\n`) })
@@ -735,10 +741,9 @@ export async function listed(path: string, args: string[], cwd: string, env: Rec
     return await Promise.race([
       (async () => {
         await wire.ask('initialize', HELLO)
-        const made = await wire.ask('session/new', { cwd, mcpServers: [] })
-        return Array.isArray(made?.configOptions) ? made.configOptions as Option[] : []
+        return wire.ask('session/new', { cwd, mcpServers: [] })
       })(),
-      new Promise<Option[]>((_, no) => {
+      new Promise<never>((_, no) => {
         late = setTimeout(() => no(new Error('It did not answer')), 30_000)
         child.on('error', no)
         child.on('close', () => no(new Error('It ended before it answered')))

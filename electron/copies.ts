@@ -231,7 +231,7 @@ export async function bringBack(copy: CopyInfo, onLine?: (line: string) => void)
       await removeWorktree(source, dest)
       return { ok: true, merged: true, branch: copy.branch, base: copy.base, source }
     } catch (e) {
-      return { ok: true, merged: true, branch: copy.branch, base: copy.base, source, note: `Merged into ${copy.base}, but the copy folder is still at ${dest}. It can be deleted by hand — its branch is merged` }
+      return { ok: true, merged: true, branch: copy.branch, base: copy.base, source, note: `Merged into ${copy.base}, but the copy folder is still at ${dest}. It can be deleted by hand, its branch is merged` }
     }
   })
 }

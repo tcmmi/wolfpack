@@ -3897,12 +3897,13 @@ test('limits: a refused reading keeps the last numbers with their time, waits, a
 
 test('thinking: every level has a name and a line, and the bars rise with it', async () => {
   const { BARS, barsOf, deepest, levelLine, levelName } = await import('../src/lib/levels')
-  const all = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']
-  assert.deepEqual(all.map(levelName), ['Off', 'Minimal', 'Low', 'Medium', 'High', 'Extra high', 'Max', 'Ultra'])
+  const all = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent']
+  assert.deepEqual(all.map(levelName), ['Off', 'Minimal', 'Low', 'Medium', 'High', 'Extra high', 'Max', 'Ultra', 'Persistent'])
+  assert.ok(all.every((v) => levelLine(v) !== levelLine('deep')), 'each says what it is')
   assert.equal(new Set(all.map(levelLine)).size, all.length, 'no two levels say the same')
   assert.deepEqual([levelName('deep'), levelLine('deep')], ['Deep', 'A level this model offers'], 'one a tool adds later still reads')
   assert.deepEqual(all.filter(deepest), ['max', 'ultra'])
-  for (const n of [2, 4, 5, 6, 8]) {
+  for (const n of [2, 4, 5, 6, 8, 9]) {
     const levels = all.slice(-n), lit = levels.map((v) => barsOf(v, levels))
     assert.ok(lit[0] >= 1 && lit.at(-1) === BARS && lit.every((x, i) => !i || x >= lit[i - 1]), `${n} levels: ${lit}`)
   }

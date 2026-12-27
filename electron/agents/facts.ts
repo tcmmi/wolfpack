@@ -140,6 +140,18 @@ export function learnCloud(options: Option[], known: Learned = { models: [], lev
   return { models: models.map((m): ModelEntry => (m.id === usual ? { ...m, as: ['', ...(m.as ?? [])] } : m)), usual, levels }
 }
 
+// Grok Build names every model with the levels it takes at once, beside the options of the session.
+export function learnGrok(made: any): Learned {
+  const list = (Array.isArray(made?.models?.availableModels) ? made.models.availableModels : []).filter((m: any) => said(m?.modelId))
+  const usual = said(made?.models?.currentModelId) ? String(made.models.currentModelId) : undefined
+  // Off counts here: Grok lists it only for a model that can answer without thinking.
+  const levels = (m: any): string[] => (Array.isArray(m._meta?.reasoningEfforts) ? m._meta.reasoningEfforts : []).map((l: any) => l?.value).filter((v: unknown) => v === 'none' || LEVELS.includes(v as string))
+  return {
+    models: list.map((m: any): ModelEntry => ({ id: m.modelId, ...(said(m.name) ? { name: m.name } : {}), ...(said(m.description) ? { says: m.description } : {}), ...(m.modelId === usual ? { as: [''] } : {}) })),
+    usual, levels: new Map(list.map((m: any) => [m.modelId, levels(m)])),
+  }
+}
+
 // Tools that ask the room before a step over the line they are spoken with.
 export const ASKING = ['kimi', 'devin', 'qwen', 'muse']
 // Their makers allow them for work a person sits in front of, and not for runs on a schedule.

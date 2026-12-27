@@ -11,6 +11,7 @@ const LEVELS: Record<string, [name: string, line: string]> = {
   xhigh: ['Extra high', 'Takes longer on hard problems'],
   max: ['Max', 'Deepest, slower and uses more'],
   ultra: ['Ultra', 'All it has, uses the most'],
+  persistent: ['Persistent', 'Works for hours, uses a lot'],
 }
 
 export const levelName = (v: string) => LEVELS[v]?.[0] ?? v.charAt(0).toUpperCase() + v.slice(1)

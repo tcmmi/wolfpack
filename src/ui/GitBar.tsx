@@ -78,7 +78,7 @@ export function GitBar({ room, workspace, copy, say }: { room: string; workspace
   })
   const draftFor = (text: string) => run('Draft', async () => {
     await desk.call('git:draft', room, text)
-    say('Draft in the message box — check it, then send it')
+    say('Draft in the message box. Check it, then send it')
   })
 
   const next = nextAction(status, !!busy)
@@ -144,7 +144,7 @@ export function useShared(room: string, meta: RoomMeta, say: (t: string) => void
     setBusy(true)
     try {
       const r = await desk.call('git:owncopy', room, { carry: true })
-      say(`This room now works in its own copy on ${r.branch}${r.carried ? ' — uncommitted work came along' : ''}`)
+      say(`This room now works in its own copy on ${r.branch}${r.carried ? ', and uncommitted work came along' : ''}`)
     } catch (e) { say(reason(e)) } finally { setBusy(false) }
   }
   return { works, own, busy }
@@ -181,7 +181,7 @@ export function GitStrip({ room, meta, say }: { room: string; meta: RoomMeta; sa
     setBusy(true)
     try {
       await desk.call('git:draft', room, notice.draft)
-      say('Draft in the message box — check it, then send it')
+      say('Draft in the message box. Check it, then send it')
       setNotice(null)
     } catch (e) { say(reason(e)) } finally { setBusy(false) }
   }
@@ -260,7 +260,7 @@ export function DeleteRoomItem({ room, done, say, open }: { room: string; done: 
   }
   if (stage === 'ask') return (
     <div className="gitdelchoice" role="group" aria-label="Delete this room and its copy?">
-      <p>This room works in its own copy. The copy can go with the room — its branch stays in the repository either way.</p>
+      <p>This room works in its own copy. The copy can go with the room. Its branch stays in the repository either way.</p>
       <div className="gitdelbtns">
         <button className="btn small quiet" disabled={busy} onClick={() => void gone(false)}>Delete room only</button>
         <button className="btn small quiet danger" disabled={busy} onClick={() => void gone(true)}>Delete room and copy</button>

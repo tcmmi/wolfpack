@@ -15,8 +15,8 @@ import { AGY_NEEDS } from '../../shared/logins'
 import { localSetup } from '../local'
 import { HOOK_TIMEOUT } from '../hands'
 import { startTool } from '../toolversions'
-import { acp, cloudOptions, DEVIN, DEVIN_CLOUD, KIMI, listed as listedByAcp, type Kind } from './acp'
-import { FACTS, learn, learnCloud, qwenOnPlan, signedIn, wrongVersion, type Learned } from './facts'
+import { acp, cloudOptions, DEVIN, DEVIN_CLOUD, KIMI, listed as listedByAcp, opened, type Kind } from './acp'
+import { FACTS, learn, learnCloud, learnGrok, qwenOnPlan, signedIn, wrongVersion, type Learned } from './facts'
 import { muse, museArgs, museModels } from './muse'
 import { qwen, QWEN_LEVELS, qwenModels, qwenProgram } from './qwen'
 import type { Rules } from './judge'
@@ -275,6 +275,8 @@ const LISTS: Record<string, Listing> = {
     return { models, levels: new Map(['', ...models.map((m) => m.id)].map((id) => [id, QWEN_LEVELS])) }
   },
   muse: async (path, folder) => museModels(path, folder, { ...(await env()), ...MUSE_ENV }),
+  // Only for its levels: its models come from `grok models`, which starts nothing.
+  grok: async (path, folder) => learnGrok(await opened(path, ['agent', 'stdio'], folder, await env())),
 }
 const asking = new Map<string, Promise<void>>()
 // folder: an empty one that is always the same, since these tools keep a note of where they were started.
@@ -389,6 +391,7 @@ export const CATALOG: Def[] = [
         '--prompt-file', file, '--output-format', 'streaming-messages-json',
         ...{ plan: ['--permission-mode', 'plan'], ask: ['--permission-mode', 'default'], workspace: ['--permission-mode', 'acceptEdits'], full: ['--always-approve'] }[i.access],
         ...(i.model ? ['-m', i.model] : []),
+        ...(i.effort && grokTakes(i.model, i.effort) ? ['--effort', i.effort] : []),
         ...(i.session ? ['-r', i.session] : []),
       ],
       file: prompt(i),
@@ -831,11 +834,22 @@ export async function effortsFor(id: string, model?: string): Promise<string[]> 
 }
 
 // Grok prints its models with `grok models`: the default marked with *, the rest with -.
+let grokAsked = false
 async function grokModels(): Promise<ModelEntry[]> {
   const path = paths.get('grok') ?? (await locate('grok'))
   if (!path) return []
   const out = await capture(path, ['models'], 8000, await env())
-  return [...out.matchAll(/^\s*([*-])\s+([\w.:/-]+)/gm)].map((m) => ({ id: m[2], ...(m[1] === '*' ? { as: [''] } : {}) }))
+  const list = [...out.matchAll(/^\s*([*-])\s+([\w.:/-]+)/gm)].map((m) => ({ id: m[2], ...(m[1] === '*' ? { as: [''] } : {}) }))
+  // A model that came since its levels were asked for: they are asked for again when they are needed.
+  const known = learned.get('grok'), usual = list.find((m) => m.as)?.id
+  if (known && list.some((m) => !known.levels.has(m.id))) { learned.delete('grok'); grokAsked = false }
+  else if (known && usual) known.usual = usual
+  return list
+}
+// A level the model does not list is left out, as the one saved can be from another model.
+function grokTakes(model: string | undefined, effort: string) {
+  const l = learned.get('grok')
+  return !!l?.levels.get(model || l.usual || '')?.includes(effort)
 }
 
 // OpenCode is added as a connector. It lists its models as provider/model, and `--verbose` follows
@@ -1020,6 +1034,8 @@ export function run(id: string, input: Input, keys: Record<string, string>, onUp
   const { name } = d
   let child: ReturnType<typeof launch> | null = null
   let stopped = false
+  let halt = () => {}
+  const halted = new Promise<void>((ok) => { halt = ok })
   let timedOut = false
   let talk: Talk | undefined
   const release = startTool(d)
@@ -1032,6 +1048,13 @@ export function run(id: string, input: Input, keys: Record<string, string>, onUp
       lastKey = agyKey(keys)
       if (agyHow() === 'key' && !lastKey) return failed(AGY_NEEDS)
       if (input.model && !agyEfforts.size) await antigravityModels()
+    }
+    // The first turn after a start may come before anybody looked at the levels. Once only, so a Grok
+    // that does not answer does not hold up each one. Turns that start meanwhile wait for the same answer.
+    if (id === 'grok' && input.effort && !learned.has(id) && (!grokAsked || asking.has(id))) {
+      grokAsked = true
+      await Promise.race([askList(id), halted])
+      if (stopped) return failed('Stopped')
     }
     const own = id === 'antigravity' ? agyFolder(input.cacheKey) : undefined
     const file = own?.dir ?? join(tmpdir(), `wolfpack-${process.pid}-${t0}-${Math.random().toString(36).slice(2, 8)}.txt`)
@@ -1148,6 +1171,7 @@ export function run(id: string, input: Input, keys: Record<string, string>, onUp
     // Give it time to save its session only on a normal first Stop. Quit cannot wait for timers.
     const again = stopped
     stopped = true
+    halt()
     if (!child) return
     const it = child
     if (!talk || again) return stop(it)

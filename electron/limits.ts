@@ -7,7 +7,7 @@ import { promoFor, RESET_PAGE } from '../shared/promos'
 import type { PlanLimits, PlanWindow, Usage } from '../shared/types'
 import { loginKey, savedUsage } from './accounts'
 import type { Store } from './store'
-import { env, launch, which } from './system'
+import { env, launch, probe, which } from './system'
 import { agyUsage } from './agents'
 
 // Plan limits as each provider reports them for the login its CLI already has: how much of the
@@ -255,12 +255,49 @@ function geminiRequests(since: number) {
   return seen.size
 }
 
+// What `grok usage --json` says of the plan, from Grok Build 2: how much of it is used, in percent, and
+// when it starts over. A plan without a span named is one limit of its own. Null when it does not say.
+export function grokPlan(u: unknown): Pick<PlanLimits, 'plan' | 'windows' | 'extra'> | null {
+  const all = record(u)
+  // It says so itself when part of the numbers could not be had.
+  if (all?.status !== 'ok' || typeof all.usedPercent !== 'number' || !Number.isFinite(all.usedPercent) || all.partialFailure) return null
+  const period = String(all.period ?? '')
+  const [id, label] = /week/i.test(period) ? ['week', 'Week'] : /month/i.test(period) ? ['month', 'Month'] : /da(?:y|ily)/i.test(period) ? ['day', 'Day'] : ['plan', 'Plan']
+  const more = record(all.payAsYouGo)
+  const spent = more && more.mode !== 'disabled' ? count(more.usedCents) : undefined
+  const cap = count(more?.limitCents)
+  return {
+    plan: typeof all.plan === 'string' && all.plan.trim() ? all.plan.trim() : undefined,
+    windows: [{ id, label, used: Math.max(0, all.usedPercent) / 100, resets: all.resetsAt ? time(all.resetsAt) : undefined }],
+    extra: spent === undefined ? undefined : { spent: spent / 100, cap: cap ? cap / 100 : undefined, currency: 'USD' },
+  }
+}
+
+// Grok reads the plan itself, whichever login it runs on, and renews that login on the way.
+async function grokSays(): Promise<Reading> {
+  const at = Date.now(), agent = 'grok'
+  const bin = await which('grok')
+  const r = bin ? await probe(bin, 20000, ['usage', '--json']) : null
+  const u = (() => { try { return JSON.parse(r!.out) } catch { return null } })()
+  const got = grokPlan(u)
+  if (got) return { agent, at, ...got }
+  const status = record(u)?.status
+  // Neither has a plan that could be used up, whatever the one before it was at.
+  if (status === 'managedByTeam') return { agent, windows: [], at, reached: false, error: 'Your team manages the limits of this plan' }
+  if (status === 'modelEndpoint') return { agent, windows: [], at, reached: false, error: 'Grok runs on a model endpoint of your own, which has no plan' }
+  return { agent, windows: [], at, stale: true, error: 'Grok did not say what is left of the plan. It needs Grok Build 2 or newer.' }
+}
+
 // Grok Build bills from one weekly credit pool shared with Grok's other products. Its login
 // renews itself whenever Grok runs; `grok models` is the cheapest run, it uses no credits.
 async function grok(): Promise<Reading> {
   const path = join(grokHome(), 'auth.json')
-  const entry = () => Object.values(json<Record<string, { key?: string; expires_at?: string }>>(path) ?? {})[0]
+  const logins = () => json<Record<string, { key?: string; expires_at?: string }>>(path) ?? {}
+  // A Cursor login is not one of xAI's, so it never goes to xAI's address. Which one it is and its key
+  // come from the same look at the file, as somebody can sign in to the other one in between.
+  const entry = () => { const all = logins(); return Object.keys(all).some((k) => k.startsWith('cursor::')) ? 'cursor' as const : Object.values(all)[0] }
   let auth = entry()
+  if (auth === 'cursor') return grokSays()
   if (!auth?.key) return { agent: 'grok', windows: [], at: Date.now(), error: 'Not signed in to Grok' }
   if (!auth.expires_at || Date.parse(auth.expires_at) < Date.now() + 60e3) {
     const bin = await which('grok')
@@ -272,9 +309,11 @@ async function grok(): Promise<Reading> {
       child.on('error', () => { clearTimeout(timer); ok(null) })
     })
     auth = entry()
+    if (auth === 'cursor') return grokSays()
+    if (!auth?.key) return { agent: 'grok', windows: [], at: Date.now(), error: 'Not signed in to Grok' }
   }
   try {
-    const b = await get('https://cli-chat-proxy.grok.com/v1/billing?format=credits', { authorization: `Bearer ${auth?.key}`, 'x-grok-client-version': json<{ version?: string }>(join(grokHome(), 'version.json'))?.version ?? '1.0.0', 'user-agent': 'grok-shell' })
+    const b = await get('https://cli-chat-proxy.grok.com/v1/billing?format=credits', { authorization: `Bearer ${auth.key}`, 'x-grok-client-version': json<{ version?: string }>(join(grokHome(), 'version.json'))?.version ?? '1.0.0', 'user-agent': 'grok-shell' })
     const c = b.config ?? {}
     const build = (c.productUsage ?? []).find((p: { product?: string }) => p.product === 'GrokBuild')
     const period = c.currentPeriod ?? {}
@@ -505,7 +544,7 @@ export class Limits {
       this.store.spent[id] = { until, reason: 'plan limit reached' }
       return spent?.until !== until || spent.reason !== 'plan limit reached'
     }
-    if (spent?.reason === 'plan limit reached' && l.windows.length && !l.reached) {
+    if (spent?.reason === 'plan limit reached' && (l.windows.length || (l.reached === false && !l.stale)) && !l.reached) {
       delete this.store.spent[id]
       return true
     }

@@ -156,6 +156,8 @@ Agents can work the apps on a Windows PC, through three tools (`pc/index.ts`): `
 - Claude Code names its 5 hour and week windows in its own output while it works (`rate_limit_event`), and that goes straight to the limits. When the page refuses, the last answer Claude Code saved for its own usage screen fills in, if it is for the same login.
 - Each number keeps the time it was read and is saved in `state.json`. Older than 15 minutes it is shown with that time. Once its window has started over it is not shown any more. A mark of the login goes with it, so nobody sees the numbers of whoever was signed in before.
 
+Grok's plan is read from xAI for a login of xAI's own. A Cursor login is not one, so it is never sent there: Grok Build 2 is asked itself (`grok usage --json`, `grokPlan` in `limits.ts`), which also renews that login. Tests: `test/grok.ts`.
+
 Free resets come with it: from OpenAI as `rate_limit_reset_credits`, from Anthropic in a block with the code name `cedar_ember`, which is not documented and is read leniently. Wolfpack shows them with the day they run out and opens the provider's page. It never uses one itself. When a window empties well before it was due, a reset was used: the agent and its models are back at once, and rooms that stopped over the limit carry on.
 
 No login says that a bonus is running, so announced ones are listed with their dates in `shared/promos.ts`. A plan's size in tokens is not shown: no provider reports it, and working it out from the percentage gave the same window sizes several times apart.
@@ -200,7 +202,7 @@ These four ask before a step while they run, so Wolfpack talks with them instead
 - **Makers' terms.** Kimi Code and Qwen Code do not run in flows, where nobody is there, and Qwen Code takes one account.
 - **Tests** use stand-ins (`test/fake-acp.mjs`, `fake-qwen.mjs`, `fake-muse.mjs`) written from the makers' own source, schemas and recorded lines, which ask for more than each mode gives.
 
-Cursor's command line agent became Grok Build in November 2026, so it has no entry of its own, and the page says so where a subscription is added.
+Cursor's command line agent became Grok Build in November 2026, so it has no entry of its own, and the page says so where a subscription is added. Grok's thinking levels differ by model. They come from one session started only to be asked (`grok agent stdio`, no message), which names every model with its levels (`learnGrok` in `agents/facts.ts`). It is asked when somebody looks at the levels, or before the first turn with one saved, and again when `grok models` names a model it did not. A turn gets `--effort` only with a level its model lists.
 
 ### Devin Cloud
 

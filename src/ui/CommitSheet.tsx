@@ -193,7 +193,7 @@ export function CommitSheet({ room, only, close, say }: { room: string; only?: s
                   {openFile?.from && <span className="quiet">{openFile.from} → </span>}{open ?? ''}
                   <span className="spacer" />
                   {!!openFile && (
-                    <Sure className="ghostbtn" label={`Undo ${openFile.path} — asks twice, old version is kept`} act={discard}>
+                    <Sure className="ghostbtn" label={`Undo ${openFile.path}: asks twice, old version is kept`} act={discard}>
                       {(sure) => sure ? 'Click again to undo this file' : 'Undo this file'}
                     </Sure>
                   )}
@@ -237,7 +237,7 @@ export function CommitSheet({ room, only, close, say }: { room: string; only?: s
                 <textarea value={message} rows={2} aria-label="Commit message" placeholder="Say what this change does"
                   onChange={(e) => { typed.current = true; setMessage(e.target.value) }} />
               </label>
-              {firstLine > 72 && <span className="hint">First line is {firstLine} characters — 72 or fewer reads best.</span>}
+              {firstLine > 72 && <span className="hint">First line is {firstLine} characters. 72 or fewer reads best.</span>}
               {!!resultError && <p className="commiterror" role="alert">{resultError}</p>}
               {!!busy && lines.length > 0 && <pre className="commitlive mono" aria-live="polite">{lines.join('\n')}</pre>}
               <div className="commitbtns">

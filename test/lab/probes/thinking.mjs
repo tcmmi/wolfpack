@@ -115,7 +115,7 @@ export default async function (lab) {
     await p.keyboard.press('Escape')
 
     // As many levels as any model takes.
-    await levels(['none', 'minimal', ...five, 'ultra'])
+    await levels(['minimal', ...five, 'ultra', 'persistent'])
     await p.reload(); await p.waitForSelector(pill)
     await p.click(pill); await p.waitForSelector('.thinkmenu .levels'); await settle(p, 200)
     assert.deepEqual(await menu(), { over: 0, inside: true })

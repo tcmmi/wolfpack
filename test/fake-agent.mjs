@@ -73,7 +73,35 @@ if (name === 'claude' && args[args.indexOf('--input-format') + 1] === 'stream-js
 }
 // Grok marks the model it starts with.
 if (name === 'grok' && args[0] === 'models') {
+  // Somebody signed in to something else while Grok renewed its login.
+  if (process.env.FAKE_GROK_LOGIN) writeFileSync(process.env.GROK_HOME + '/auth.json', process.env.FAKE_GROK_LOGIN)
   console.log(modelsOf('Default model: grok-5\n\nAvailable models:\n  * grok-5 (default)\n  - grok-5-fast'))
+  process.exit(0)
+}
+// What is left of the plan, as Grok Build 2 says it. FAKE_GROK is a file with the answer.
+if (name === 'grok' && args[0] === 'usage') {
+  if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, JSON.stringify({ name, args }) + '\n')
+  const kept = (() => { try { return readFileSync(process.env.FAKE_GROK, 'utf8') } catch { return '' } })()
+  if (!kept) { console.error("Error: `grok usage` can't show your plan's usage here yet. Run /usage inside grok instead."); process.exit(1) }
+  console.log(kept)
+  process.exit(0)
+}
+// Grok over the Agent Client Protocol, started only to be asked: every model with its levels, in the
+// shape 2.0.25 answered on 27 Dec 2026.
+if (name === 'grok' && args[0] === 'agent' && args[1] === 'stdio') {
+  if (process.env.FAKE_LOG) appendFileSync(process.env.FAKE_LOG, JSON.stringify({ name, args }) + '\n')
+  const model = (modelId, title, list) => ({ modelId, name: title, description: '', _meta: { totalContextTokens: 256000, ...(list ? { supportsReasoningEffort: true, reasoningEfforts: list.map((v) => ({ id: v, value: v, label: v, description: null, default: v === 'high' })), reasoningEffort: 'high' } : {}) } })
+  if (process.env.FAKE_GROK_MUTE) await new Promise((ok) => setTimeout(ok, 3000))
+  const answers = {
+    initialize: { protocolVersion: 1, agentCapabilities: {} },
+    'session/new': { sessionId: 's1', modes: {}, configOptions: [], models: { currentModelId: 'grok-5', availableModels: [model('grok-5', 'Grok 5', ['low', 'medium', 'high', 'xhigh']), model('grok-5-fast', 'Grok 5 Fast'), model('gpt-6-sol', 'GPT-6 Sol', ['none', 'low', 'high', 'max'])] } },
+  }
+  let rest = ''
+  for await (const part of process.stdin) {
+    const lines = (rest + part).split('\n')
+    rest = lines.pop()
+    for (const l of lines.filter(Boolean)) { const m = JSON.parse(l); if (m.id !== undefined) console.log(JSON.stringify({ jsonrpc: '2.0', id: m.id, ...(answers[m.method] ? { result: answers[m.method] } : { error: { code: -32601, message: 'Unknown method' } }) })) }
+  }
   process.exit(0)
 }
 // Antigravity as 1.6.2 does it. Settings for one run stand in front of a subcommand. FAKE_AGY is a
