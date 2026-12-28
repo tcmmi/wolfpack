@@ -14,7 +14,7 @@ import { Loader, Mark, Sure } from '../ui/bits'
 import { IconEdit, IconPalette, IconPlus, IconTrash } from '../ui/icons'
 import { Logo } from '../ui/Logo'
 import { Maker } from '../ui/Maker'
-import { ACCESS, desk, reason, reload, short, unavailable, useApp, type RemoteStatus } from '../lib/desk'
+import { ACCESS, clock, desk, reason, reload, restartToUpdate, short, unavailable, useApp, type RemoteStatus } from '../lib/desk'
 import type { Look } from '../App'
 import { COUNT } from '../../shared/links'
 import type { Limits } from '../../shared/types'
@@ -338,6 +338,7 @@ export function Settings({ edit, theme, setTheme, mode, setMode, custom, tune, s
       <section className="group" id="set-updates">
         <h2>Updates and privacy</h2>
         <div className="settings">
+          <UpdateRow />
           <div className="setting">
             <div className="grow"><b>Install updates automatically</b><span>New versions download in the background and install when you restart. Off, Wolfpack still tells you when one is out.</span></div>
             <Toggle on={settings.autoUpdate !== false} set={(v) => reload.settings({ autoUpdate: v })} label="Install updates automatically" />
@@ -383,6 +384,34 @@ export function Settings({ edit, theme, setTheme, mode, setMode, custom, tune, s
       </section>
       </div>
       </div>
+    </div>
+  )
+}
+
+// The version that runs, what is known of a newer one, and one button for whatever comes next. It
+// stays the same button through all of it, so the keyboard does not lose its place.
+function UpdateRow() {
+  const version = useApp((s) => s.env.version)
+  const u = useApp((s) => s.update)
+  const busy = useApp((s) => s.rooms.some((r) => r.busy))
+  const queued = useApp((s) => s.restartAsked)
+  const check = () => void desk.call('update:check')
+  const [line, label, act]: [line: string, label?: string, act?: () => void] =
+    u.state === 'checking' ? ['Looking for a new version.', 'Checking']
+    : u.state === 'none' ? [`This is the newest version.${u.at ? ` Checked at ${clock(u.at)}.` : ''}`, 'Check for updates', check]
+    : u.state === 'available' ? [`Wolfpack ${u.version} is out.`, 'Download', () => void desk.call('update:download')]
+    : u.state === 'downloading' ? [`Downloading Wolfpack ${u.version}, ${Math.round(u.progress * 100)}%.`, 'Downloading']
+    : u.state === 'ready' ? queued ? [`Wolfpack ${u.version} installs when your agents have finished.`, 'Waiting for agents']
+      : [`Wolfpack ${u.version} is ready.${busy ? ' Agents are working, so it waits for them.' : ' Your rooms open again where you left them.'}`, busy ? 'Restart when agents finish' : 'Restart and update', restartToUpdate]
+    : u.state === 'manual' ? [`Wolfpack ${u.version} is out, but this copy could not update itself. Get the new one and install it over this one.`, 'Open download page', () => window.open(u.url, '_blank')]
+    : u.state === 'error' ? [u.during === 'download' ? `Wolfpack ${u.version} could not be downloaded.` : 'Could not look for a new version. Check your internet connection.', 'Try again', check]
+    : u.state === 'store' ? ['The Microsoft Store keeps this copy up to date.']
+    : u.state === 'source' ? ['This copy runs from its source, so it does not update itself.']
+    : ['See whether a new version is out.', 'Check for updates', check]
+  return (
+    <div className="setting">
+      <div className="grow"><b>Wolfpack {version}</b><span role="status">{line}</span></div>
+      {label && <button className={`btn small${u.state === 'ready' || u.state === 'available' ? '' : ' quiet'}`} aria-disabled={!act} onClick={act}>{label}</button>}
     </div>
   )
 }

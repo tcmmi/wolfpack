@@ -727,7 +727,11 @@ function wire() {
     return true
   })
   h('update:check', () => updates?.check())
-  h('update:install', () => updates?.install())
+  // The window hears of a room a moment after it started, so whether one works is asked here again.
+  h('update:install', () => {
+    if (engine.summaries().some((r) => r.busy)) return 'busy'
+    updates?.install()
+  })
   h('update:download', () => updates?.download())
   h('notices', () => updates?.shown() ?? [])
   h('notice:dismiss', (id: string) => updates?.dismiss(String(id)))

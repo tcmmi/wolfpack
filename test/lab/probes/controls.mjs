@@ -401,7 +401,7 @@ export default async function (lab) {
     // Who starts a new room is decided in one place, and updates are not among the rooms.
     const rows = (id) => p.locator(`#set-${id} .setting > .grow > b`).allInnerTexts()
     assert.deepEqual(await rows('crew'), ['Default crew', 'Main agent', 'New models', 'Plan limits', 'Unload local models when they finish'])
-    assert.deepEqual(await rows('updates'), ['Install updates automatically', 'Look for tool updates', 'Install tool updates by themselves'])
+    assert.deepEqual((await rows('updates')).map((n) => n.replace(/^Wolfpack [\d.]+$/, 'Wolfpack')), ['Wolfpack', 'Install updates automatically', 'Look for tool updates', 'Install tool updates by themselves'])
     for (const section of sections) {
       await p.locator('.setnav a', { hasText: section }).first().click()
       await check(`Settings, ${section}`)

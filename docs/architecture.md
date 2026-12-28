@@ -462,7 +462,8 @@ Setup step 2 (`src/views/Onboarding.tsx`) opens the Agents page's own `AddAgent`
 
 - `electron/keep.ts`: `Drafts` keeps each room's unsent message box in `data/drafts.json` (written within 600 ms, at once on quit); the window sends `draft:save` from `src/lib/drafts.ts` and `hydrate`s from `drafts` before it draws, so the main copy wins over the page's lazily written storage. `ErrorLog` appends the main process's errors (and the window's `error:log`) to `errors.log` in the profile folder, moved to `.old` at 200 KB; Settings has an Open row (`log:open`). `Revive` allows one reload per window per minute.
 - A page that dies (`render-process-gone`) is reloaded by `createWindow`; the window asks `page:back` at start and says so in a toast.
-- `UpdateState` `error` carries `during: 'download'` and the version when a download failed: `Notices.tsx` shows it with Retry (`update:check`). A failed check stays quiet.
+- `UpdateState` `error` carries `during: 'download'` and the version when a download failed: `Notices.tsx` shows it with Retry (`update:check`). A failed check stays quiet there.
+- The first row of Updates in Settings (`UpdateRow`) says which version runs and has one button for whatever comes next: look, download, restart, or the download page. `none` carries when that was looked up, as Wolfpack only looks by itself at the start, every four hours, and on coming back after an hour. A copy from the Microsoft Store (`store`) or run from its source (`source`) has no button. The window keeps the state in `desk.ts`, and `restartToUpdate` there waits until no room works.
 - `settings.seenVersion` tells the app when the version changed; `env.updated` makes `src/ui/Updated.tsx` show one line on Home. The app has no release notes, so it says only the versions.
 
 ## Controls in the app's own look

@@ -54,6 +54,62 @@ export default async function (lab) {
     await p.getByText('Error log', { exact: true }).scrollIntoViewIfNeeded()
     await shot('3-error-log-row')
 
+    // The version row: one button for whatever comes next, and it does that.
+    const row = p.locator('#set-updates .setting').first(), button = row.locator('.btn')
+    assert.equal((await call('update')).state, 'source')
+    await emit(lab, 'update', { state: 'source' })
+    assert.equal(await button.count(), 0, 'no button that could not do anything')
+    // The lab turns these calls down and notes them.
+    const asked = () => lab.app.evaluate(() => global.lab.blocked.filter((c) => c.startsWith('update:')))
+    const first = (await asked()).length
+    await row.scrollIntoViewIfNeeded()
+    const rooms = await call('rooms'), work = (busy) => emit(lab, 'rooms', rooms.map((r, i) => ({ ...r, busy: busy && !i })))
+    await work(false)
+    for (const [name, state, line, label, does] of [
+      ['idle', { state: 'idle' }, /whether a new version is out/, 'Check for updates', 'update:check'],
+      ['checking', { state: 'checking' }, /Looking/, 'Checking'],
+      ['newest', { state: 'none', at: Date.now() }, /newest version\. Checked at \d\d:\d\d\./, 'Check for updates', 'update:check'],
+      ['available', { state: 'available', version: '9.9.9' }, /9\.9\.9 is out/, 'Download', 'update:download'],
+      ['downloading', { state: 'downloading', version: '9.9.9', progress: 0.4 }, /9\.9\.9, 40%/, 'Downloading'],
+      ['manual', { state: 'manual', version: '9.9.9', url: 'https://example.com' }, /could not update itself/, 'Open download page', null],
+      ['offline', { state: 'error', error: 'offline' }, /internet connection/, 'Try again', 'update:check'],
+      ['failed', { state: 'error', error: 'offline', version: '9.9.9', during: 'download' }, /9\.9\.9 could not be downloaded/, 'Try again', 'update:check'],
+    ]) {
+      await emit(lab, 'update', state)
+      await row.getByRole('button', { name: label, exact: true }).waitFor()
+      assert.match(await row.innerText(), line, name)
+      assert.ok(await row.evaluate((el) => el.scrollWidth <= el.clientWidth && [...el.children].every((c) => c.getBoundingClientRect().right <= el.getBoundingClientRect().right)), `${name} fits`)
+      await shot(`5-update-${name}`)
+      if (does === null) continue
+      const before = (await asked()).length
+      await button.focus(); await p.keyboard.press('Enter')
+      await pause(60)
+      assert.deepEqual((await asked()).slice(before), does ? [does] : [], name)
+    }
+    // "Later" is about that version, whatever is looked up in between.
+    await emit(lab, 'update', { state: 'available', version: '9.9.8' })
+    await p.locator('.nbanner').getByRole('button', { name: 'Later' }).click()
+    for (const s of [{ state: 'checking' }, { state: 'available', version: '9.9.8' }]) await emit(lab, 'update', s)
+    await settle(p, 100)
+    assert.equal(await p.locator('.nbanner').count(), 0, 'not offered again')
+    await emit(lab, 'update', { state: 'available', version: '9.9.9' })
+    await p.locator('.nbanner').waitFor()
+    // Ready while a room works: it waits, and restarts once that is done.
+    await work(true)
+    await emit(lab, 'update', { state: 'ready', version: '9.9.9' })
+    await p.locator('.nupdate').getByRole('button', { name: 'Later' }).click()
+    assert.match(await row.innerText(), /9\.9\.9 is ready\. Agents are working/)
+    await shot('6-update-ready-busy')
+    await button.click()
+    await row.getByRole('button', { name: 'Waiting for agents' }).waitFor()
+    await shot('7-update-waiting')
+    assert.ok(!(await asked()).slice(first).includes('update:install'), 'nobody is stopped')
+    await work(false)
+    for (const t0 = Date.now(); !(await asked()).slice(first).includes('update:install'); await pause(50)) assert.ok(Date.now() - t0 < 4000, 'it restarts when they are done')
+    await p.evaluate(() => localStorage.removeItem('lb.updateCard'))
+    await emit(lab, 'update', { state: 'none' })
+    await p.reload(); await p.waitForSelector('.app'); await settle(p, 250)
+
     // The page dies: it comes back by itself, says so, and the draft is where it was left. Playwright
     // loses its page when that one crashes, so this is read from the main process, once, in the last round.
     if (mode === 'dark' && w === 960) {

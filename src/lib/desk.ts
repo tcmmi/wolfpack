@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { release, releaseRoom } from './stash'
-import type { Access, AgentInfo, Env, Flow, FlowState, Kind, Ledger, Pack, RoomSummary, Settings, Skill, Spent, PlanLimits } from '../../shared/types'
+import type { Access, AgentInfo, Env, Flow, FlowState, Kind, Ledger, Pack, RoomSummary, Settings, Skill, Spent, PlanLimits, UpdateState } from '../../shared/types'
 
 import { forget, hydrate, prune } from './drafts'
 import { backIn, lasted } from '../../shared/worked'
@@ -49,12 +49,15 @@ type State = {
   packs: Pack[]
   flows: Flow[]
   running: FlowState[]
+  update: UpdateState
+  // Restarts into the new version once no room is at work.
+  restartAsked: boolean
   loaded: boolean
 }
 
 let state: State = {
   env: EMPTY.env as Env,
-  agents: [], rooms: [], ledger: null, limits: {}, skills: [], packs: [], flows: [], running: [], loaded: false,
+  agents: [], rooms: [], ledger: null, limits: {}, skills: [], packs: [], flows: [], running: [], update: { state: 'idle' }, restartAsked: false, loaded: false,
   settings: { models: {}, budgets: {}, disabled: [], notify: true, defaultCrew: [] },
 }
 const subs = new Set<() => void>()
@@ -87,6 +90,8 @@ export function boot() {
     hear('ledger', (ledger: LedgerView | null) => set({ ledger }))
     hear('limits', (limits: Record<string, PlanLimits>) => set({ limits }))
     desk.call('limits').then((limits) => limits && !heard.has('limits') && set({ limits }))
+    hear('update', (update: UpdateState) => set({ update }))
+    desk.call('update').then((update) => update && !heard.has('update') && set({ update })).catch(() => {})
     hear('skills', (skills: Skill[]) => set({ skills }))
     hear('flows', (f: { flows: Flow[]; running: FlowState[] }) => set({ flows: f.flows, running: f.running }))
     // Saved in another window.
@@ -130,6 +135,14 @@ export const reload = {
     }
   },
   agents: async () => set({ agents: await desk.call('agents:refresh') }),
+}
+
+// Restarting stops every agent, so one asked for while a room works waits until all are quiet
+// (Notices.tsx, which is always there).
+export function restartToUpdate() {
+  if (state.rooms.some((r) => r.busy)) return set({ restartAsked: true })
+  dispatchEvent(new CustomEvent('lb:restarting'))
+  desk.call('update:install').then((r) => { if (r === 'busy') set({ restartAsked: true }) })
 }
 
 export const isMac = /Mac/.test(navigator.platform)

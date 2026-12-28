@@ -633,7 +633,11 @@ export type Notice = {
 }
 
 export type UpdateState =
-  | { state: 'idle' | 'checking' | 'none' }
+  | { state: 'idle' | 'checking' }
+  // at: when it was looked up that there is nothing newer.
+  | { state: 'none'; at?: number }
+  // Never by itself: the Microsoft Store does it, or this runs from its source.
+  | { state: 'store' | 'source' }
   | { state: 'available'; version: string }
   | { state: 'downloading'; version: string; progress: number }
   | { state: 'ready'; version: string }

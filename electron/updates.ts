@@ -60,12 +60,13 @@ export function visible(list: Notice[], version: string, platform: string, dismi
 }
 
 export class Updates {
-  state: UpdateState = { state: 'idle' }
+  state: UpdateState = { state: fromStore ? 'store' : app.isPackaged ? 'idle' : 'source' }
   notices: Notice[] = []
   // The unpacked new version on a Mac, waiting to be swapped in.
   private fresh = ''
   private swapping = false
   private checked = 0
+  private looking?: Promise<UpdateState>
 
   constructor(private store: Store, private emit: (channel: string, value: unknown) => void) {}
 
@@ -107,14 +108,15 @@ export class Updates {
   }
 
   check() {
-    if (!app.isPackaged) return Promise.resolve(this.state)
-    if (fromStore) {
-      this.set({ state: 'none' })
-      return Promise.resolve(this.state)
-    }
+    if (!app.isPackaged || fromStore) return Promise.resolve(this.state)
+    // One that is on its way or waits for the restart stays that, instead of being offered again. Where
+    // updates load by themselves outside a Mac, a newer one may still take the place of one that waits.
+    const s = this.state.state
+    if (s === 'downloading' || (s === 'ready' && (mac || this.store.settings.autoUpdate === false))) return Promise.resolve(this.state)
     this.checked = Date.now()
-    if (mac) return this.macCheck()
-    return updater.autoUpdater.checkForUpdates().then(() => this.state).catch((e) => this.manual(String(e?.message ?? e)))
+    // Asked for by hand while Wolfpack looks by itself: the same look.
+    return (this.looking ??= (mac ? this.macCheck() : updater.autoUpdater.checkForUpdates().catch((e) => this.manual(String(e?.message ?? e))))
+      .then(() => this.state).finally(() => { this.looking = undefined }))
   }
 
   download() {
@@ -152,10 +154,9 @@ export class Updates {
   }
 
   private async macCheck() {
-    if (this.state.state === 'downloading' || this.state.state === 'ready') return this.state
     this.set({ state: 'checking' })
     try {
-      const res = await net.fetch(`${BASE}/latest/download/latest-mac.yml`, { cache: 'no-store' })
+      const res = await net.fetch(`${BASE}/latest/download/latest-mac.yml`, { cache: 'no-store', signal: AbortSignal.timeout(30e3) })
       if (!res.ok) throw new Error(`the release feed answered ${res.status}`)
       const feed = parseFeed(await res.text())
       if (!feed || !newer(feed.version, app.getVersion())) return this.set({ state: 'none' }), this.state
@@ -189,7 +190,7 @@ export class Updates {
   // version: the one being downloaded when this went wrong, so the failure can say so and offer a retry.
   private async manual(error: string, version?: string) {
     try {
-      const res = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { accept: 'application/vnd.github+json' } })
+      const res = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(30e3) })
       // A rate limit or an outage is not the same as being up to date.
       if (!res.ok) throw new Error(`GitHub answered ${res.status}`)
       const latest = (await res.json()) as { tag_name?: string; html_url?: string }
@@ -202,8 +203,8 @@ export class Updates {
   }
 
   private set(s: UpdateState) {
-    this.state = s
-    this.emit('update', s)
+    this.state = s.state === 'none' ? { ...s, at: Date.now() } : s
+    this.emit('update', this.state)
   }
 
   async feed() {

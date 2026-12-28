@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useModal } from '../lib/modal'
-import type { Notice, UpdateState } from '../../shared/types'
+import type { Notice } from '../../shared/types'
 import { IconCheck, IconClose } from './icons'
 import { keep, saved } from '../lib/preferences'
 import { NewModels } from './NewModels'
-import { desk, useApp } from '../lib/desk'
+import { desk, restartToUpdate, useApp } from '../lib/desk'
 
 // Someone who uses their own build and finds the standard one open is told why, once.
 function Aside() {
@@ -29,30 +29,22 @@ function Aside() {
 // the corner, a designed card for big news, and a banner across the top of the page.
 export function Notices() {
   const [list, setList] = useState<Notice[]>([])
-  const [update, setUpdate] = useState<UpdateState>({ state: 'idle' })
-  const [later, setLater] = useState(false)
-  // Restarting stops every agent, so a restart asked for mid task waits until the rooms are quiet.
+  const update = useApp((s) => s.update)
+  // "Later" is about one version, and about how it stood: a download that then fails is said once more.
+  const [later, setLater] = useState('')
   const busy = useApp((s) => s.rooms.some((r) => r.busy))
-  const [queued, setQueued] = useState(false)
-  const restart = () => { dispatchEvent(new CustomEvent('lb:restarting')); desk.call('update:install') }
-  useEffect(() => { if (queued && !busy && update.state === 'ready') restart() }, [queued, busy, update.state])
+  const queued = useApp((s) => s.restartAsked)
+  useEffect(() => { if (queued && !busy && update.state === 'ready') restartToUpdate() }, [queued, busy, update.state])
+  const about = 'version' in update ? `${update.version}${update.state === 'error' ? ' failed' : ''}` : ''
   useEffect(() => {
     desk.call('notices').then((n: Notice[]) => setList(n ?? [])).catch(() => {})
-    desk.call('update').then((u: UpdateState) => u && setUpdate(u)).catch(() => {})
-    const a = desk.on('notices', (n) => setList((n as Notice[]) ?? []))
-    const b = desk.on('update', (u) => setUpdate((old) => {
-      const next = u as UpdateState
-      // "Later" holds until a different version turns up, not until the next routine check.
-      if (('version' in next && (!('version' in old) || old.version !== next.version)) || next.state === 'error') setLater(false)
-      return next
-    }))
-    return () => { a(); b() }
+    return desk.on('notices', (n) => setList((n as Notice[]) ?? []))
   }, [])
   const dismiss = (id: string) => { setList((l) => l.filter((n) => n.id !== id)); desk.call('notice:dismiss', id) }
   // wolfpack:update installs the waiting update, or fetches it first; anything else is a web link.
   const go = (n: Notice) => {
     if (n.action?.url === 'wolfpack:update') {
-      if (update.state === 'ready') { if (busy) setQueued(true); else restart() }
+      if (update.state === 'ready') restartToUpdate()
       else if (update.state === 'available') desk.call('update:download')
       else if (update.state === 'manual') window.open(update.url, '_blank')
       else desk.call('update:check')
@@ -84,7 +76,7 @@ export function Notices() {
   })
   const banner = list.find((n) => n.kind === 'banner')
   const toasts = list.filter((n) => n.kind === 'toast').slice(0, 3)
-  const ready = !later && (update.state === 'ready' || update.state === 'manual' || update.state === 'available' || update.state === 'downloading' || (update.state === 'error' && update.during === 'download'))
+  const ready = later !== about && (update.state === 'ready' || update.state === 'manual' || update.state === 'available' || update.state === 'downloading' || (update.state === 'error' && update.during === 'download'))
 
   return (
     <>
@@ -92,12 +84,12 @@ export function Notices() {
         <div className="nbanner" role="status">
           <span className="grow">{update.state === 'ready' ? `Wolfpack ${update.version} is ready. It installs when you restart.` : update.state === 'downloading' ? `Downloading Wolfpack ${update.version}${update.progress ? `, ${Math.round(update.progress * 100)}%` : ''}` : update.state === 'error' ? `Wolfpack ${update.version} could not be downloaded.` : `Wolfpack ${update.version} is out.`}</span>
           {update.state === 'ready' && (busy
-            ? <button className="btn small" onClick={() => setQueued(true)} disabled={queued}>{queued ? 'Restarts when your agents finish' : 'Restart when agents finish'}</button>
-            : <button className="btn small" onClick={restart}>Restart now</button>)}
+            ? <button className="btn small" onClick={restartToUpdate} disabled={queued}>{queued ? 'Restarts when your agents finish' : 'Restart when agents finish'}</button>
+            : <button className="btn small" onClick={restartToUpdate}>Restart now</button>)}
           {update.state === 'error' && <button className="btn small" onClick={() => desk.call('update:check')}>Retry</button>}
           {update.state === 'available' && <button className="btn small" onClick={() => desk.call('update:download')}>Get it</button>}
           {update.state === 'manual' && <button className="btn small" onClick={() => window.open(update.url, '_blank')}>Download</button>}
-          <button className="iconbtn" onClick={() => setLater(true)} aria-label="Later"><IconClose /></button>
+          <button className="iconbtn" onClick={() => setLater(about)} aria-label="Later"><IconClose /></button>
         </div>
       ) : banner && (
         <div className="nbanner" role="status">
@@ -128,8 +120,8 @@ export function Notices() {
                 <span className="grow" />
                 <button className="btn small quiet" onClick={closeCard}>Later</button>
                 {busy
-                  ? <button className="btn small" onClick={() => { setQueued(true); closeCard() }} disabled={queued}>{queued ? 'Restarts when your agents finish' : 'Restart when agents finish'}</button>
-                  : <button className="btn small" autoFocus onClick={() => { closeCard(); restart() }}>Restart and update</button>}
+                  ? <button className="btn small" onClick={() => { restartToUpdate(); closeCard() }} disabled={queued}>{queued ? 'Restarts when your agents finish' : 'Restart when agents finish'}</button>
+                  : <button className="btn small" autoFocus onClick={() => { closeCard(); restartToUpdate() }}>Restart and update</button>}
               </div>
             </div>
           </div>
